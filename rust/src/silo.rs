@@ -123,7 +123,7 @@ fn main()
             let producerCount: usize = cpuCount;
             let maxQueueSize: usize = initialConsumerCount * producerCount * 1000;
 
-            let portionQueue: Arc<dyn MPMC_PortionQueue<Grille>> = Arc::new(BlownQueue::createCrossbeamArrayPortionQueue(maxQueueSize));
+            let portionQueue: Arc<dyn MPMC_PortionQueue<Grille>> = Arc::new(BlownQueue::createCrossbeamArrayBlownQueue(maxQueueSize));
             crackerImplDetails = Box::new(TurningGrilleCrackerProducerConsumer::new(initialConsumerCount, producerCount, portionQueue));
         }
         "crossbeam_seg" =>
@@ -132,7 +132,7 @@ fn main()
             let producerCount: usize = cpuCount;
             let maxQueueSize: usize = initialConsumerCount * producerCount * 1000;
 
-            let portionQueue: Arc<dyn MPMC_PortionQueue<Grille>> = Arc::new(BlownQueue::createCrossbeamSegPortionQueue(maxQueueSize));
+            let portionQueue: Arc<dyn MPMC_PortionQueue<Grille>> = Arc::new(BlownQueue::createCrossbeamSegBlownQueue(maxQueueSize));
             crackerImplDetails = Box::new(TurningGrilleCrackerProducerConsumer::new(initialConsumerCount, producerCount, portionQueue));
         }
         "async_mpmc" =>

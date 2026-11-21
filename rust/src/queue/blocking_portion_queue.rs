@@ -1,6 +1,8 @@
 use blown_queue::MPMC_PortionQueue;
 
 use std::collections::VecDeque;
+use std::sync::Condvar;
+use std::sync::Mutex;
 use std::sync::atomic::AtomicBool;
 use std::sync::atomic::AtomicUsize;
 use std::sync::atomic::Ordering;
@@ -23,9 +25,9 @@ pub struct StdTextbookPortionQueue<E>
 {
     maxSize: usize,
 
-    mutex: std::sync::Mutex<TextbookPortionQueueUnsync<E>>,
-    notEmptyCondition: std::sync::Condvar,
-    notFullCondition: std::sync::Condvar
+    mutex: Mutex<TextbookPortionQueueUnsync<E>>,
+    notEmptyCondition: Condvar,
+    notFullCondition: Condvar
 }
 
 impl<E> StdTextbookPortionQueue<E>
@@ -35,13 +37,13 @@ impl<E> StdTextbookPortionQueue<E>
         Self
         {
             maxSize: maxSize,
-            mutex: std::sync::Mutex::new(TextbookPortionQueueUnsync
+            mutex: Mutex::new(TextbookPortionQueueUnsync
                 {
                     queue: VecDeque::with_capacity(maxSize),
                     workDone: false
                 }),
-            notEmptyCondition: std::sync::Condvar::new(),
-            notFullCondition: std::sync::Condvar::new()
+            notEmptyCondition: Condvar::new(),
+            notFullCondition: Condvar::new()
         }
     }
 }

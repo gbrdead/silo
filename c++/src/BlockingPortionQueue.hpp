@@ -46,8 +46,8 @@ public:
 template <typename E>
 TextbookPortionQueue<E>::TextbookPortionQueue(std::size_t maxSize) :
 	queue(),
-    maxSize(maxSize),
     workDone(false),
+    maxSize(maxSize),
 	mutex(),
 	notEmptyCondition(),
 	notFullCondition()
@@ -152,9 +152,9 @@ protected:
 
 template <typename E>
 BlockingPortionQueue<E>::BlockingPortionQueue(std::size_t maxSize) :
-    maxSize(maxSize),
 	activeConsumerCount(0),
-	workDone(false)
+	workDone(false),
+	maxSize(maxSize)
 {
 }
 
