@@ -9,7 +9,7 @@ import java.util.concurrent.locks.Lock;
 import java.util.concurrent.locks.ReentrantLock;
 
 import org.voidland.concurrent.Silo;
-import org.voidland.concurrent.queue.MPMC_PortionQueue;
+import org.voidland.concurrent.queue.MpmcPortionQueue;
 
 
 public class TurningGrilleCrackerProducerConsumer
@@ -17,7 +17,7 @@ public class TurningGrilleCrackerProducerConsumer
 {
     private int initialConsumerCount;
     private int producerCount;
-    private MPMC_PortionQueue<Grille> portionQueue;
+    private MpmcPortionQueue<Grille> portionQueue;
     
     private AtomicInteger consumerCount;
     private ConcurrentLinkedQueue<Thread> consumerThreads;
@@ -31,7 +31,7 @@ public class TurningGrilleCrackerProducerConsumer
     long bestGrillesPerSecond;
 
     
-    public TurningGrilleCrackerProducerConsumer(int initialConsumerCount, int producerCount, MPMC_PortionQueue<Grille> portionQueue)
+    public TurningGrilleCrackerProducerConsumer(int initialConsumerCount, int producerCount, MpmcPortionQueue<Grille> portionQueue)
         throws IOException
     {
         this.initialConsumerCount = initialConsumerCount;

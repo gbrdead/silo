@@ -184,7 +184,7 @@ void TurningGrilleCracker::findWordsAndReport(const std::string& candidate)
 }
 
 
-TurningGrilleCrackerProducerConsumer::TurningGrilleCrackerProducerConsumer(unsigned initialConsumerCount, unsigned producerCount, std::unique_ptr<queue::MPMC_PortionQueue<Grille>> portionQueue) :
+TurningGrilleCrackerProducerConsumer::TurningGrilleCrackerProducerConsumer(unsigned initialConsumerCount, unsigned producerCount, std::unique_ptr<queue::MpmcPortionQueue<Grille>> portionQueue) :
     initialConsumerCount(initialConsumerCount),
     producerCount(producerCount),
     portionQueue(std::move(portionQueue)),
@@ -376,7 +376,7 @@ std::thread TurningGrilleCrackerProducerConsumer::startConsumerThread(TurningGri
 
 
 TurningGrilleCrackerSyncless::TurningGrilleCrackerSyncless() :
-	workersCount(0),
+	workerCount(0),
 	milestoneStateMutex(),
 	grilleIntervalsCompletion()
 {
@@ -404,7 +404,7 @@ void TurningGrilleCrackerSyncless::tryMilestone(TurningGrilleCracker& cracker, c
 		if (VERBOSE)
 		{
 	        std::ostringstream s;
-	        s << "workers: " << this->workersCount.load(std::memory_order_relaxed) << "; completion per worker: ";
+	        s << "workers: " << this->workerCount.load(std::memory_order_relaxed) << "; completion per worker: ";
 
 	        bool first = true;
 	        for (const std::pair<std::unique_ptr<std::atomic<uint64_t>>, uint64_t>& intervalCompletion : this->grilleIntervalsCompletion)
@@ -430,20 +430,20 @@ void TurningGrilleCrackerSyncless::tryMilestone(TurningGrilleCracker& cracker, c
     }
 }
 
-std::vector<std::thread> TurningGrilleCrackerSyncless::startWorkerThreads(TurningGrilleCracker& cracker, unsigned workerCount)
+std::vector<std::thread> TurningGrilleCrackerSyncless::startWorkerThreads(TurningGrilleCracker& cracker, unsigned initialWorkerCount)
 {
 	std::vector<std::thread> workerThreads;
-	workerThreads.reserve(workerCount);
+	workerThreads.reserve(initialWorkerCount);
 
-	this->grilleIntervalsCompletion.reserve(workerCount);
+	this->grilleIntervalsCompletion.reserve(initialWorkerCount);
 
     uint64_t nextIntervalBegin = 0;
-    uint64_t intervalLength = std::ceill((double)cracker.grilleCount / workerCount);
-    for (unsigned i = 0; i < workerCount; i++)
+    uint64_t intervalLength = std::ceill((double)cracker.grilleCount / initialWorkerCount);
+    for (unsigned i = 0; i < initialWorkerCount; i++)
     {
-    	this->workersCount.fetch_add(1, std::memory_order_relaxed);
+    	this->workerCount.fetch_add(1, std::memory_order_relaxed);
 
-    	uint64_t nextIntervalEnd = (i < workerCount - 1) ? (nextIntervalBegin + intervalLength) : cracker.grilleCount;
+    	uint64_t nextIntervalEnd = (i < initialWorkerCount - 1) ? (nextIntervalBegin + intervalLength) : cracker.grilleCount;
     	std::unique_ptr<GrilleInterval> grilleInterval = std::make_unique<GrilleInterval>(cracker.sideLength / 2, nextIntervalBegin, nextIntervalEnd);
 
     	this->grilleIntervalsCompletion.emplace_back(std::make_pair<std::unique_ptr<std::atomic<uint64_t>>, uint64_t>(
@@ -467,7 +467,7 @@ std::vector<std::thread> TurningGrilleCrackerSyncless::startWorkerThreads(Turnin
 
                         processedGrillsCount->fetch_add(1, std::memory_order_relaxed);
                 	}
-                    this->workersCount.fetch_sub(1, std::memory_order_relaxed);
+                    this->workerCount.fetch_sub(1, std::memory_order_relaxed);
                 }
             });
 

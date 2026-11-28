@@ -1,7 +1,7 @@
 #ifndef __VOIDLAND_BLOCKING_WORK_QUEUE_HPP__
 #define __VOIDLAND_BLOCKING_WORK_QUEUE_HPP__
 
-#include <voidland/blown_queue/MPMC_PortionQueue.hpp>
+#include <voidland/blown_queue/MpmcPortionQueue.hpp>
 
 #include <queue>
 #include <mutex>
@@ -18,7 +18,7 @@ namespace voidland::concurrent::queue
 
 template <typename E>
 class TextbookPortionQueue :
-    public MPMC_PortionQueue<E>
+    public MpmcPortionQueue<E>
 {
 private:
 	std::queue<E> queue;
@@ -127,7 +127,7 @@ std::size_t TextbookPortionQueue<E>::getMaxSize()
 
 template <typename E>
 class BlockingPortionQueue :
-    public MPMC_PortionQueue<E>
+    public MpmcPortionQueue<E>
 {
 private:
     std::atomic<std::size_t> activeConsumerCount;

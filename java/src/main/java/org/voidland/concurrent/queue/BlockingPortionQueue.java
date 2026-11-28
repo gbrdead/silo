@@ -6,7 +6,7 @@ import java.util.concurrent.atomic.AtomicInteger;
 
 
 public class BlockingPortionQueue<E> 
-	implements MPMC_PortionQueue<E>
+	implements MpmcPortionQueue<E>
 {
 	private AtomicInteger activeConsumerCount;
 	private volatile boolean workDone;

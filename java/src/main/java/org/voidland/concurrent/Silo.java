@@ -14,7 +14,7 @@ import java.util.concurrent.atomic.AtomicBoolean;
 
 import org.voidland.concurrent.queue.BlockingPortionQueue;
 import org.voidland.concurrent.queue.BlownQueue;
-import org.voidland.concurrent.queue.MPMC_PortionQueue;
+import org.voidland.concurrent.queue.MpmcPortionQueue;
 import org.voidland.concurrent.queue.TextbookPortionQueue;
 import org.voidland.concurrent.turning_grille.Grille;
 import org.voidland.concurrent.turning_grille.TurningGrilleCracker;
@@ -26,7 +26,7 @@ import org.voidland.concurrent.turning_grille.TurningGrilleCrackerSyncless;
 
 public class Silo
 {
-    public static boolean VERBOSE = "true".equalsIgnoreCase(System.getenv("VERBOSE"));
+    public static final boolean VERBOSE = "true".equalsIgnoreCase(System.getenv("VERBOSE"));
     
     
     private static final String CIPHER_TEXT_PATH = "encrypted_msg.txt";
@@ -107,7 +107,7 @@ public class Silo
                     int producerCount = cpuCount;
                     int maxQueueSize = initialConsumerCount * producerCount * 1000;
                     
-                    MPMC_PortionQueue<Grille> portionQueue = BlownQueue.<Grille>createConcurrentBlownQueue(maxQueueSize);
+                    MpmcPortionQueue<Grille> portionQueue = BlownQueue.<Grille>createConcurrentBlownQueue(maxQueueSize);
                     crackerImplDetails = new TurningGrilleCrackerProducerConsumer(initialConsumerCount, producerCount, portionQueue);
                     break;
                 }
@@ -117,7 +117,7 @@ public class Silo
                     int producerCount = cpuCount;
                     int maxQueueSize = initialConsumerCount * producerCount * 1000;
                     
-                    MPMC_PortionQueue<Grille> portionQueue = BlownQueue.<Grille>createTransferBlownQueue(maxQueueSize);
+                    MpmcPortionQueue<Grille> portionQueue = BlownQueue.<Grille>createTransferBlownQueue(maxQueueSize);
                     crackerImplDetails = new TurningGrilleCrackerProducerConsumer(initialConsumerCount, producerCount, portionQueue);
                     break;
                 }
@@ -127,7 +127,7 @@ public class Silo
                     int producerCount = cpuCount;
                     int maxQueueSize = initialConsumerCount * producerCount * 1000;
                     
-                    MPMC_PortionQueue<Grille> portionQueue = BlownQueue.<Grille>createJcToolsBlownQueue(maxQueueSize);
+                    MpmcPortionQueue<Grille> portionQueue = BlownQueue.<Grille>createJcToolsBlownQueue(maxQueueSize);
                     crackerImplDetails = new TurningGrilleCrackerProducerConsumer(initialConsumerCount, producerCount, portionQueue);
                     break;
                 }
@@ -137,7 +137,7 @@ public class Silo
                     int producerCount = cpuCount;
                     int maxQueueSize = initialConsumerCount * producerCount * 1000;
                     
-                    MPMC_PortionQueue<Grille> portionQueue = new BlockingPortionQueue<Grille>(maxQueueSize, new ArrayBlockingQueue<>(maxQueueSize));
+                    MpmcPortionQueue<Grille> portionQueue = new BlockingPortionQueue<Grille>(maxQueueSize, new ArrayBlockingQueue<>(maxQueueSize));
                     crackerImplDetails = new TurningGrilleCrackerProducerConsumer(initialConsumerCount, producerCount, portionQueue);
                     break;
                 }
@@ -147,7 +147,7 @@ public class Silo
                     int producerCount = cpuCount;
                     int maxQueueSize = initialConsumerCount * producerCount * 1000;
                     
-                    MPMC_PortionQueue<Grille> portionQueue = new BlockingPortionQueue<Grille>(maxQueueSize, new LinkedBlockingQueue<>(maxQueueSize));
+                    MpmcPortionQueue<Grille> portionQueue = new BlockingPortionQueue<Grille>(maxQueueSize, new LinkedBlockingQueue<>(maxQueueSize));
                     crackerImplDetails = new TurningGrilleCrackerProducerConsumer(initialConsumerCount, producerCount, portionQueue);
                     break;
                 }
@@ -157,7 +157,7 @@ public class Silo
                     int producerCount = cpuCount;
                     int maxQueueSize = initialConsumerCount * producerCount * 1000;
                     
-                    MPMC_PortionQueue<Grille> portionQueue = new TextbookPortionQueue<Grille>(maxQueueSize);
+                    MpmcPortionQueue<Grille> portionQueue = new TextbookPortionQueue<Grille>(maxQueueSize);
                     crackerImplDetails = new TurningGrilleCrackerProducerConsumer(initialConsumerCount, producerCount, portionQueue);
                     break;
                 }

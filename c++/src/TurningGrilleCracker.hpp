@@ -2,7 +2,7 @@
 #define __VOIDLAND_TURNING_GRILLE_HPP__
 
 #include "WordsTrie.hpp"
-#include <voidland/blown_queue/MPMC_PortionQueue.hpp>
+#include <voidland/blown_queue/MpmcPortionQueue.hpp>
 #include "Grille.hpp"
 
 #include <string>
@@ -106,7 +106,7 @@ class TurningGrilleCrackerProducerConsumer :
 private:
     unsigned initialConsumerCount;
     unsigned producerCount;
-    std::unique_ptr<queue::MPMC_PortionQueue<Grille>> portionQueue;
+    std::unique_ptr<queue::MpmcPortionQueue<Grille>> portionQueue;
 
     std::atomic<int> consumerCount;			// This may get negative for a short while, so don't make it unsigned.
     moodycamel::ConcurrentQueue<std::thread> consumerThreads;
@@ -120,7 +120,7 @@ private:
     uint64_t bestGrillesPerSecond;
 
 public:
-    TurningGrilleCrackerProducerConsumer(unsigned initialConsumerCount, unsigned producerCount, std::unique_ptr<queue::MPMC_PortionQueue<Grille>> portionQueue);
+    TurningGrilleCrackerProducerConsumer(unsigned initialConsumerCount, unsigned producerCount, std::unique_ptr<queue::MpmcPortionQueue<Grille>> portionQueue);
 
     void bruteForce(TurningGrilleCracker& cracker);
 	void tryMilestone(TurningGrilleCracker& cracker, const std::chrono::steady_clock::time_point& milestoneEnd, uint64_t grilleCountSoFar);
@@ -137,7 +137,7 @@ class TurningGrilleCrackerSyncless :
 		public TurningGrilleCrackerImplDetails
 {
 private:
-	std::atomic<unsigned> workersCount;
+	std::atomic<unsigned> workerCount;
 
 	std::mutex milestoneStateMutex;
 	std::vector<std::pair<std::unique_ptr<std::atomic<uint64_t>>, uint64_t>> grilleIntervalsCompletion;

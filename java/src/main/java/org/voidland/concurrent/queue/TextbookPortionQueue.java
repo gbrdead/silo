@@ -8,7 +8,7 @@ import java.util.concurrent.locks.ReentrantLock;
 
 
 public class TextbookPortionQueue<E> 
-	implements MPMC_PortionQueue<E>
+	implements MpmcPortionQueue<E>
 {
 	private Queue<E> queue;
 	private boolean workDone;

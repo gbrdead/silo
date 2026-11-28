@@ -14,7 +14,7 @@ import org.voidland.concurrent.Silo;
 public class TurningGrilleCrackerSyncless
         implements TurningGrilleCrackerImplDetails
 {
-	private AtomicInteger workersCount;
+	private AtomicInteger workerCount;
 	
     private Lock milestoneStateMutex;
 	private List<Pair<AtomicLong, Long>> grilleIntervalsCompletion;
@@ -23,7 +23,7 @@ public class TurningGrilleCrackerSyncless
     public TurningGrilleCrackerSyncless()
         throws IOException
     {
-        this.workersCount = new AtomicInteger(0);
+        this.workerCount = new AtomicInteger(0);
         this.milestoneStateMutex = new ReentrantLock(false);
     }
 
@@ -60,7 +60,7 @@ public class TurningGrilleCrackerSyncless
 		            StringBuilder status = new StringBuilder();
 		            
 		            status.append("workers: ");
-		            status.append(this.workersCount.get());
+		            status.append(this.workerCount.get());
 		            status.append("; completion per worker: ");
 		            
 		            boolean first = true;
@@ -92,18 +92,18 @@ public class TurningGrilleCrackerSyncless
     	}
     }
 
-    private List<Thread> startWorkerThreads(TurningGrilleCracker cracker, int workerCount)
+    private List<Thread> startWorkerThreads(TurningGrilleCracker cracker, int initialWorkerCount)
     {
-    	List<Thread> workerThreads = new ArrayList<>(workerCount);
-        this.grilleIntervalsCompletion = new ArrayList<>(workerCount);
+    	List<Thread> workerThreads = new ArrayList<>(initialWorkerCount);
+        this.grilleIntervalsCompletion = new ArrayList<>(initialWorkerCount);
         
         long nextIntervalBegin = 0;
-        long intervalLength = (long)Math.ceil((double)cracker.grilleCount / workerCount);
-        for (int i = 0; i < workerCount; i++)
+        long intervalLength = (long)Math.ceil((double)cracker.grilleCount / initialWorkerCount);
+        for (int i = 0; i < initialWorkerCount; i++)
         {
-        	this.workersCount.getAndIncrement();
+        	this.workerCount.getAndIncrement();
         	
-        	long nextIntervalEnd = (i < workerCount - 1) ? (nextIntervalBegin + intervalLength) : cracker.grilleCount;
+        	long nextIntervalEnd = (i < initialWorkerCount - 1) ? (nextIntervalBegin + intervalLength) : cracker.grilleCount;
             GrilleInterval grilleInterval = new GrilleInterval(cracker.sideLength / 2, nextIntervalBegin, nextIntervalEnd);
             
             Pair<AtomicLong, Long> intervalCompletion = new Pair<AtomicLong, Long>(new AtomicLong(0), (nextIntervalEnd - nextIntervalBegin));
@@ -124,7 +124,7 @@ public class TurningGrilleCrackerSyncless
                     
                     processedGrillsCount.getAndIncrement();
             	}
-                this.workersCount.getAndDecrement();
+                this.workerCount.getAndDecrement();
             });
             workerThreads.add(workerThread);
             workerThread.start();

@@ -5,19 +5,19 @@ use std::vec::Vec;
 #[derive(Clone)]
 pub struct Grille
 {
-    halfSideLength: usize,
+    half_side_length: usize,
     holes: Vec<u8>
 }
 
 impl Grille
 {
     #[inline]
-    pub fn new(halfSideLength: usize, ordinal: u64) -> Self
+    pub fn new(half_side_length: usize, ordinal: u64) -> Self
     {
         let mut ret: Self = Self
         {
-            halfSideLength: halfSideLength,
-            holes: vec![0; halfSideLength * halfSideLength]
+            half_side_length: half_side_length,
+            holes: vec![0; half_side_length * half_side_length]
         };
         
         let mut ord: u64 = ordinal;
@@ -49,33 +49,33 @@ impl Grille
     }
 
     #[inline]
-    pub fn isHole(&self, x: usize, y: usize, rotation: usize) -> bool
+    pub fn is_hole(&self, x: usize, y: usize, rotation: usize) -> bool
     {
-        let sideLength: usize = self.halfSideLength * 2;
+        let side_length: usize = self.half_side_length * 2;
 
-        let origX: usize;
-        let origY: usize;
+        let orig_x: usize;
+        let orig_y: usize;
         match rotation
         {
             0 =>
             {
-                origX = x;
-                origY = y;
+                orig_x = x;
+                orig_y = y;
             }
             1 =>
             {
-                origX = y;
-                origY = sideLength - 1 - x;
+                orig_x = y;
+                orig_y = side_length - 1 - x;
             }
             2 =>
             {
-                origX = sideLength - 1 - x;
-                origY = sideLength - 1 - y;
+                orig_x = side_length - 1 - x;
+                orig_y = side_length - 1 - y;
             }
             3 =>
             {
-                origX = sideLength - 1 - y;
-                origY = x;
+                orig_x = side_length - 1 - y;
+                orig_y = x;
             }
             _ =>
             {
@@ -84,40 +84,40 @@ impl Grille
         }
         
         let quadrant: u8;
-        let holeX: usize;
-        let holeY: usize;
-        if origX < self.halfSideLength
+        let hole_x: usize;
+        let hole_y: usize;
+        if orig_x < self.half_side_length
         {
-            if origY < self.halfSideLength
+            if orig_y < self.half_side_length
             {
                 quadrant = 0;
-                holeX = origX;
-                holeY = origY;
+                hole_x = orig_x;
+                hole_y = orig_y;
             }
             else
             {
                 quadrant = 3;
-                holeX = sideLength - 1 - origY;
-                holeY = origX;
+                hole_x = side_length - 1 - orig_y;
+                hole_y = orig_x;
             }
         }
         else
         {
-            if origY < self.halfSideLength
+            if orig_y < self.half_side_length
             {
                 quadrant = 1;
-                holeX = origY;
-                holeY = sideLength - 1 - origX;
+                hole_x = orig_y;
+                hole_y = side_length - 1 - orig_x;
             }
             else
             {
                 quadrant = 2;
-                holeX = sideLength - 1 - origX;
-                holeY = sideLength - 1 - origY;
+                hole_x = side_length - 1 - orig_x;
+                hole_y = side_length - 1 - orig_y;
             }
         }
 
-        self.holes[holeX * self.halfSideLength + holeY] == quadrant
+        self.holes[hole_x * self.half_side_length + hole_y] == quadrant
     }   
 }
 
@@ -126,28 +126,28 @@ pub struct GrilleInterval
 {
     next: Grille,
     preincremented: bool,
-    nextOrdinal: u64,
+    next_ordinal: u64,
     end: u64
 }
 
 impl GrilleInterval
 {
     #[inline]
-    pub fn new(halfSideLength: usize, begin: u64, end: u64) -> Self
+    pub fn new(half_side_length: usize, begin: u64, end: u64) -> Self
     {
         Self
         {
-            next: Grille::new(halfSideLength, begin),
+            next: Grille::new(half_side_length, begin),
             preincremented: true,
-            nextOrdinal: begin,
+            next_ordinal: begin,
             end: end
         }
     }
     
     #[inline]
-    pub fn cloneNext(&mut self) -> Option<Grille>
+    pub fn clone_next(&mut self) -> Option<Grille>
     {
-        if self.nextOrdinal >= self.end
+        if self.next_ordinal >= self.end
         {
             return None;
         }
@@ -162,14 +162,14 @@ impl GrilleInterval
         self.next.increment();
         self.preincremented = true;
 
-        self.nextOrdinal += 1;
+        self.next_ordinal += 1;
         Some(current)
     }
     
     #[inline]
-    pub fn getNext(&mut self) -> Option<&Grille>
+    pub fn get_next(&mut self) -> Option<&Grille>
     {
-        if self.nextOrdinal >= self.end
+        if self.next_ordinal >= self.end
         {
             return None;
         }
@@ -180,7 +180,7 @@ impl GrilleInterval
         }
         self.preincremented = false;
 
-        self.nextOrdinal += 1;
+        self.next_ordinal += 1;
         Some(&self.next)
     }
 }

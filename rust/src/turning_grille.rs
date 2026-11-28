@@ -5,7 +5,7 @@ pub use grille::Grille;
 use grille::GrilleInterval;
 use words_trie::WordsTrie;
 use super::VERBOSE;
-use blown_queue::MPMC_PortionQueue;
+use blown_queue::MpmcPortionQueue;
 
 use std::vec::Vec;
 use std::collections::BTreeSet;
@@ -37,9 +37,9 @@ pub static NOT_CAPITAL_ENGLISH_LETTERS_RE: LazyLock<Regex> = LazyLock::new(||
 pub struct TurningGrilleCrackerMilestoneState
 {
     start: Instant,
-    milestoneStart: Instant,
-    grilleCountAtMilestoneStart: u64,
-    bestGrillesPerSecond: u64
+    milestone_start: Instant,
+    grille_count_at_milestone_start: u64,
+    best_grilles_per_second: u64
 }
 
 impl TurningGrilleCrackerMilestoneState
@@ -49,24 +49,24 @@ impl TurningGrilleCrackerMilestoneState
         Self
         {
             start: Instant::now(),
-            milestoneStart: Instant::now(),
-            grilleCountAtMilestoneStart: 0,
-            bestGrillesPerSecond: 0
+            milestone_start: Instant::now(),
+            grille_count_at_milestone_start: 0,
+            best_grilles_per_second: 0
         }
     }
 }
 
 pub trait TurningGrilleCrackerImplDetails : Send + Sync
 {
-    fn modifyCrackerMilestoneState(self: Arc<Self>, cracker: &Arc<TurningGrilleCracker>,
-        accessor: fn(cracker: &Arc<TurningGrilleCracker>, crackerMilestoneState: &mut TurningGrilleCrackerMilestoneState));
-    fn cloneCrackerMilestoneState(self: Arc<Self>) -> TurningGrilleCrackerMilestoneState;
+    fn modify_cracker_milestone_state(self: Arc<Self>, cracker: &Arc<TurningGrilleCracker>,
+        accessor: fn(cracker: &Arc<TurningGrilleCracker>, cracker_milestone_state: &mut TurningGrilleCrackerMilestoneState));
+    fn clone_cracker_milestone_state(self: Arc<Self>) -> TurningGrilleCrackerMilestoneState;
         
-    fn bruteForce(self: Arc<Self>, cracker: &Arc<TurningGrilleCracker>);
+    fn brute_force(self: Arc<Self>, cracker: &Arc<TurningGrilleCracker>);
     
-    fn tryMilestone(self: Arc<Self>, cracker: &Arc<TurningGrilleCracker>, milestoneEnd: Instant, grilleCountSoFar: u64);
+    fn try_milestone(self: Arc<Self>, cracker: &Arc<TurningGrilleCracker>, milestone_end: Instant, grille_count_so_far: u64);
                 
-    fn milestonesSummary(self: Arc<Self>, _cracker: &Arc<TurningGrilleCracker>) -> String
+    fn milestones_summary(self: Arc<Self>, _cracker: &Arc<TurningGrilleCracker>) -> String
     {
         String::from("")
     }
@@ -74,18 +74,18 @@ pub trait TurningGrilleCrackerImplDetails : Send + Sync
 
 pub struct TurningGrilleCracker
 {
-    VERBOSE: bool,
+    verbose: bool,
     
-    sideLength: usize,
-    grilleCount: u64,
-    grilleCountSoFar: AtomicU64,
+    side_length: usize,
+    grille_count: u64,
+    grille_count_so_far: AtomicU64,
 
-    cipherText: Vec<char>,
-    minDetectedWordCount: usize,
-    wordsTrie: Arc<WordsTrie>,
+    cipher_text: Vec<char>,
+    min_detected_word_count: usize,
+    words_trie: Arc<WordsTrie>,
     candidates: Mutex<Option<BTreeSet<String>>>,
     
-    implDetails: Arc<dyn TurningGrilleCrackerImplDetails>
+    impl_details: Arc<dyn TurningGrilleCrackerImplDetails>
 }
 
 impl TurningGrilleCracker
@@ -93,67 +93,67 @@ impl TurningGrilleCracker
     const WORDS_FILE_PATH: &'static str = "3000words.txt";
     
     
-    pub fn new(cipherText: &str, minDetextedWordCount: usize, implDetails: Box<dyn TurningGrilleCrackerImplDetails>) -> Self
+    pub fn new(cipher_text: &str, min_detected_word_count: usize, impl_details: Box<dyn TurningGrilleCrackerImplDetails>) -> Self
     {
-        let cipherText: String = cipherText.to_uppercase();
-        if NOT_CAPITAL_ENGLISH_LETTERS_RE.is_match(&cipherText)
+        let cipher_text: String = cipher_text.to_uppercase();
+        if NOT_CAPITAL_ENGLISH_LETTERS_RE.is_match(&cipher_text)
         {
             panic!("The ciphertext must contain only English letters.");
         }
-        let cipherText: Vec<char> = cipherText.chars().collect();
+        let cipher_text: Vec<char> = cipher_text.chars().collect();
         
-        let sideLength: usize = (cipherText.len() as f32).sqrt() as usize;
-        if sideLength == 0  ||  sideLength % 2 != 0  ||  sideLength * sideLength != cipherText.len()
+        let side_length: usize = (cipher_text.len() as f32).sqrt() as usize;
+        if side_length == 0  ||  side_length % 2 != 0  ||  side_length * side_length != cipher_text.len()
         {
             panic!("The ciphertext length must be a square of a positive odd number.");
         }
         
-        let mut grilleCount: u64 = 1;
-        for _i in 0..(sideLength * sideLength / 4)
+        let mut grille_count: u64 = 1;
+        for _i in 0..(side_length * side_length / 4)
         {
-            grilleCount *= 4;
+            grille_count *= 4;
         }
         
         Self
         {
-            VERBOSE: *VERBOSE,
-            sideLength: sideLength,
-            grilleCount: grilleCount,
-            grilleCountSoFar: AtomicU64::new(0),
-            cipherText: cipherText,
-            minDetectedWordCount: minDetextedWordCount,
-            wordsTrie: Arc::new(WordsTrie::new(TurningGrilleCracker::WORDS_FILE_PATH)),
+            verbose: *VERBOSE,
+            side_length: side_length,
+            grille_count: grille_count,
+            grille_count_so_far: AtomicU64::new(0),
+            cipher_text: cipher_text,
+            min_detected_word_count: min_detected_word_count,
+            words_trie: Arc::new(WordsTrie::new(TurningGrilleCracker::WORDS_FILE_PATH)),
             candidates: Mutex::new(None),
-            implDetails: Arc::from(implDetails)
+            impl_details: Arc::from(impl_details)
         }
     }
     
-    pub fn bruteForce(self: &Arc<Self>) -> BTreeSet<String>
+    pub fn brute_force(self: &Arc<Self>) -> BTreeSet<String>
     {
         self.candidates.lock().unwrap().replace(BTreeSet::new());
-        self.implDetails.clone().modifyCrackerMilestoneState(self,
-            | _, milestoneState: &mut TurningGrilleCrackerMilestoneState |
+        self.impl_details.clone().modify_cracker_milestone_state(self,
+            | _, milestone_state: &mut TurningGrilleCrackerMilestoneState |
             {
-                milestoneState.start = Instant::now();
-                milestoneState.milestoneStart = milestoneState.start;
+                milestone_state.start = Instant::now();
+                milestone_state.milestone_start = milestone_state.start;
             });
             
-        self.implDetails.clone().bruteForce(self);
+        self.impl_details.clone().brute_force(self);
         
         let end: Instant = Instant::now();
-        let milestoneState: TurningGrilleCrackerMilestoneState = self.implDetails.clone().cloneCrackerMilestoneState();
-        let elapsedTimeNs: u128 = end.duration_since(milestoneState.start).as_nanos();
-        let grillsPerSecond: u64 = ((self.grilleCount as u128 * Duration::from_secs(1).as_nanos()) / elapsedTimeNs) as u64;
+        let milestone_state: TurningGrilleCrackerMilestoneState = self.impl_details.clone().clone_cracker_milestone_state();
+        let elapsed_time_ns: u128 = end.duration_since(milestone_state.start).as_nanos();
+        let grills_per_second: u64 = ((self.grille_count as u128 * Duration::from_secs(1).as_nanos()) / elapsed_time_ns) as u64;
         
-        eprint!("Average speed: {} grilles/s; best speed: {} grilles/s", grillsPerSecond, milestoneState.bestGrillesPerSecond);
-        let summary: String = self.implDetails.clone().milestonesSummary(self);
+        eprint!("Average speed: {} grilles/s; best speed: {} grilles/s", grills_per_second, milestone_state.best_grilles_per_second);
+        let summary: String = self.impl_details.clone().milestones_summary(self);
         if !summary.is_empty()
         {
             eprint!("; {}", summary);
         }
         eprintln!();
         
-        if self.grilleCountSoFar.load(Ordering::Acquire) != self.grilleCount
+        if self.grille_count_so_far.load(Ordering::Acquire) != self.grille_count
         {
             panic!("Some grilles got lost.");
         }
@@ -161,78 +161,78 @@ impl TurningGrilleCracker
         self.candidates.lock().unwrap().take().unwrap()
     }
     
-    fn applyGrille(self: &Arc<Self>, grille: &Grille) -> u64
+    fn apply_grille(self: &Arc<Self>, grille: &Grille) -> u64
     {
-        let cipherTextLength: usize = self.cipherText.len();
-        let mut candidateBuf: String = String::with_capacity(cipherTextLength);
+        let cipher_text_length: usize = self.cipher_text.len();
+        let mut candidate_buf: String = String::with_capacity(cipher_text_length);
         
         for rotation in 0..4
         {
-            for y in 0..self.sideLength
+            for y in 0..self.side_length
             {
-                for x in 0..self.sideLength
+                for x in 0..self.side_length
                 {
-                    if grille.isHole(x, y, rotation)
+                    if grille.is_hole(x, y, rotation)
                     {
-                        candidateBuf.push(self.cipherText[y * self.sideLength + x]);
+                        candidate_buf.push(self.cipher_text[y * self.side_length + x]);
                     }
                 }
             }
         }
         
-        self.findWordsAndReport(&candidateBuf);
-        let mut candidateRevBuf: String = String::with_capacity(cipherTextLength);
-        // The following loop may be replaced by: candidateBuf.chars().rev().collect_into(&mut candidateRevBuf);
-        for c in candidateBuf.chars().rev()
+        self.find_words_and_report(&candidate_buf);
+        let mut candidate_rev_buf: String = String::with_capacity(cipher_text_length);
+        // The following loop may be replaced by: candidate_buf.chars().rev().collect_into(&mut candidate_rev_buf);
+        for c in candidate_buf.chars().rev()
         {
-            candidateRevBuf.push(c);
+            candidate_rev_buf.push(c);
         }
-        self.findWordsAndReport(&candidateRevBuf);
+        self.find_words_and_report(&candidate_rev_buf);
         
-        self.grilleCountSoFar.fetch_add(1, Ordering::Release) + 1
+        self.grille_count_so_far.fetch_add(1, Ordering::Release) + 1
     }
 
-    fn registerOneAppliedGrill(self: &Arc<Self>, grilleCountSoFar:u64)
+    fn register_one_applied_grill(self: &Arc<Self>, grille_count_so_far:u64)
     {
-        if grilleCountSoFar % (self.grilleCount / 1000) == 0   // A milestone every 0.1%.
+        if grille_count_so_far % (self.grille_count / 1000) == 0   // A milestone every 0.1%.
         {
-            let milestoneEnd: Instant = Instant::now();
-            self.implDetails.clone().tryMilestone(self, milestoneEnd, grilleCountSoFar);
+            let milestone_end: Instant = Instant::now();
+            self.impl_details.clone().try_milestone(self, milestone_end, grille_count_so_far);
         }
     }
 
-    fn milestone(self: &Arc<TurningGrilleCracker>, milestoneEnd: Instant, grilleCountSoFar: u64, milestoneState: &mut TurningGrilleCrackerMilestoneState, milestoneDetailsStatus: String)
+    fn milestone(self: &Arc<TurningGrilleCracker>, milestone_end: Instant, grille_count_so_far: u64, milestone_state: &mut TurningGrilleCrackerMilestoneState, milestone_details_status: String)
         -> Option<u64>
     {
-        let elapsedTime: Duration = milestoneEnd.duration_since(milestoneState.milestoneStart);
-        let elapsedTimeNs:u128 = elapsedTime.as_nanos();
-        if elapsedTimeNs > 0  &&  grilleCountSoFar >= milestoneState.grilleCountAtMilestoneStart
+        let elapsed_time: Duration = milestone_end.duration_since(milestone_state.milestone_start);
+        let elapsed_time_ns:u128 = elapsed_time.as_nanos();
+        if elapsed_time_ns > 0  &&  grille_count_so_far >= milestone_state.grille_count_at_milestone_start
         {
-            let grilleCountForMilestone: u64 = grilleCountSoFar - milestoneState.grilleCountAtMilestoneStart;
-            let grillesPerSecond: u64 = (grilleCountForMilestone as u128 * Duration::from_secs(1).as_nanos() / elapsedTimeNs) as u64;
-            if grillesPerSecond > milestoneState.bestGrillesPerSecond
+            let grille_count_for_milestone: u64 = grille_count_so_far - milestone_state.grille_count_at_milestone_start;
+            let grilles_per_second: u64 = (grille_count_for_milestone as u128 * Duration::from_secs(1).as_nanos() / elapsed_time_ns) as u64;
+            if grilles_per_second > milestone_state.best_grilles_per_second
             {
-                milestoneState.bestGrillesPerSecond = grillesPerSecond;
+                milestone_state.best_grilles_per_second = grilles_per_second;
             }
             
-            if self.VERBOSE
+            if self.verbose
             {
-                let done: f32 = grilleCountSoFar as f32 * 100.0 / self.grilleCount as f32;
+                let done: f32 = grille_count_so_far as f32 * 100.0 / self.grille_count as f32;
 
                 eprint!("{:.1}% done; ", done);
-                eprint!("current speed: {} grilles/s; ", grillesPerSecond);
-                eprint!("best speed so far: {} grilles/s", milestoneState.bestGrillesPerSecond);
-                if !milestoneDetailsStatus.is_empty()
+                eprint!("current speed: {} grilles/s; ", grilles_per_second);
+                eprint!("best speed so far: {} grilles/s", milestone_state.best_grilles_per_second);
+                if !milestone_details_status.is_empty()
                 {
-                    eprint!("; {}", milestoneDetailsStatus);
+                    eprint!("; {}", milestone_details_status);
                 }
                 eprintln!();
             }
             
-            milestoneState.milestoneStart = milestoneEnd;
-            milestoneState.grilleCountAtMilestoneStart = grilleCountSoFar;
+            milestone_state.milestone_start = milestone_end;
+            milestone_state.grille_count_at_milestone_start = grille_count_so_far;
             
-            Some(grillesPerSecond)
+            Some(grilles_per_second)
         }
         else
         {
@@ -240,15 +240,15 @@ impl TurningGrilleCracker
         }
     }
     
-    fn findWordsAndReport(&self, candidate: &str)
+    fn find_words_and_report(&self, candidate: &str)
     {
-        let wordsFound: usize = self.wordsTrie.countWords(candidate);
-        if wordsFound >= self.minDetectedWordCount
+        let words_found: usize = self.words_trie.count_words(candidate);
+        if words_found >= self.min_detected_word_count
         {
             self.candidates.lock().unwrap().as_mut().unwrap().insert(candidate.to_string());
-            if self.VERBOSE
+            if self.verbose
             {
-                println!("{}: {}", wordsFound, candidate);
+                println!("{}: {}", words_found, candidate);
             }
         }        
     }
@@ -259,11 +259,11 @@ impl TurningGrilleCracker
 struct ProducerConsumerMilestoneState
 {
     improving: isize,
-    addingThreads: bool,
-    prevGrillesPerSecond: u64,
-    bestConsumerCount: usize,
-    bestGrillesPerSecond: u64,
-    crackerMilestoneState: TurningGrilleCrackerMilestoneState
+    adding_threads: bool,
+    prev_grilles_per_second: u64,
+    best_consumer_count: usize,
+    best_grilles_per_second: u64,
+    cracker_milestone_state: TurningGrilleCrackerMilestoneState
 }
 
 impl ProducerConsumerMilestoneState
@@ -273,61 +273,61 @@ impl ProducerConsumerMilestoneState
         Self
         {
             improving: 0,
-            addingThreads: true,
-            prevGrillesPerSecond: 0,
-            bestConsumerCount: 0,
-            bestGrillesPerSecond: 0,
-            crackerMilestoneState: TurningGrilleCrackerMilestoneState::new()
+            adding_threads: true,
+            prev_grilles_per_second: 0,
+            best_consumer_count: 0,
+            best_grilles_per_second: 0,
+            cracker_milestone_state: TurningGrilleCrackerMilestoneState::new()
         }
     }
 }
 
 pub struct TurningGrilleCrackerProducerConsumer
 {
-    initialConsumerCount: usize,
-    producerCount: usize,
-    portionQueue: Arc<dyn MPMC_PortionQueue<Grille>>,
+    initial_consumer_count: usize,
+    producer_count: usize,
+    portion_queue: Arc<dyn MpmcPortionQueue<Grille>>,
 
-    consumerCount: AtomicIsize,         // This may get negative for a short while, so don't make it unsigned.
-    consumerThreads: ConcurrentQueue<JoinHandle<()>>,
-    shutdownNConsumers: AtomicIsize,     // This may get negative for a short while, so don't make it unsigned.
-    milestoneStateMutex: Mutex<ProducerConsumerMilestoneState>
+    consumer_count: AtomicIsize,         // This may get negative for a short while, so don't make it unsigned.
+    consumer_threads: ConcurrentQueue<JoinHandle<()>>,
+    shutdown_n_consumers: AtomicIsize,     // This may get negative for a short while, so don't make it unsigned.
+    milestone_state_mutex: Mutex<ProducerConsumerMilestoneState>
 }
 
 impl TurningGrilleCrackerImplDetails for TurningGrilleCrackerProducerConsumer
 {
-    fn modifyCrackerMilestoneState(self: Arc<Self>, cracker: &Arc<TurningGrilleCracker>,
-            accessor: fn(cracker: &Arc<TurningGrilleCracker>, crackerMilestoneState: &mut TurningGrilleCrackerMilestoneState))
+    fn modify_cracker_milestone_state(self: Arc<Self>, cracker: &Arc<TurningGrilleCracker>,
+            accessor: fn(cracker: &Arc<TurningGrilleCracker>, cracker_milestone_state: &mut TurningGrilleCrackerMilestoneState))
     {
-        let mut milestoneLock = self.milestoneStateMutex.lock().unwrap();
-        accessor(cracker, &mut milestoneLock.crackerMilestoneState);
+        let mut milestone_lock = self.milestone_state_mutex.lock().unwrap();
+        accessor(cracker, &mut milestone_lock.cracker_milestone_state);
     }
     
-    fn cloneCrackerMilestoneState(self: Arc<Self>) -> TurningGrilleCrackerMilestoneState
+    fn clone_cracker_milestone_state(self: Arc<Self>) -> TurningGrilleCrackerMilestoneState
     {
-        let milestoneLock = self.milestoneStateMutex.lock().unwrap();
-        milestoneLock.crackerMilestoneState.clone()
+        let milestone_lock = self.milestone_state_mutex.lock().unwrap();
+        milestone_lock.cracker_milestone_state.clone()
     }
     
-    fn bruteForce(self: Arc<Self>, cracker: &Arc<TurningGrilleCracker>)
+    fn brute_force(self: Arc<Self>, cracker: &Arc<TurningGrilleCracker>)
     {
-        let producerThreads: Vec<JoinHandle<()>> = self.startProducerThreads(cracker);
-        self.startInitialConsumerThreads(cracker);
+        let producer_threads: Vec<JoinHandle<()>> = self.start_producer_threads(cracker);
+        self.start_initial_consumer_threads(cracker);
         
-        for producerThread in &mut producerThreads.into_iter()
+        for producer_thread in &mut producer_threads.into_iter()
         {
-            let _ = producerThread.join().unwrap();
+            let _ = producer_thread.join().unwrap();
         }
         
-        self.portionQueue.stopConsumers();
+        self.portion_queue.stop_consumers();
 
         loop
         {
-            match self.consumerThreads.pop()
+            match self.consumer_threads.pop()
             {
-                Ok(consumerThread) =>
+                Ok(consumer_thread) =>
                 {
-                    let _ = consumerThread.join().unwrap();
+                    let _ = consumer_thread.join().unwrap();
                 }
                 Err(_) =>
                 {
@@ -337,125 +337,125 @@ impl TurningGrilleCrackerImplDetails for TurningGrilleCrackerProducerConsumer
         }
     }
     
-    fn tryMilestone(self: Arc<Self>, cracker: &Arc<TurningGrilleCracker>, milestoneEnd: Instant, grilleCountSoFar: u64)
+    fn try_milestone(self: Arc<Self>, cracker: &Arc<TurningGrilleCracker>, milestone_end: Instant, grille_count_so_far: u64)
     {
-        let milestoneTryLock = self.milestoneStateMutex.try_lock();
-        if milestoneTryLock.is_ok()
+        let milestone_try_lock = self.milestone_state_mutex.try_lock();
+        if milestone_try_lock.is_ok()
         {
-            let mut milestoneState = milestoneTryLock.unwrap();
+            let mut milestone_state = milestone_try_lock.unwrap();
             
-            let queueSize: usize = self.portionQueue.getSize();
+            let queue_size: usize = self.portion_queue.get_size();
             
-            let mut milestoneStatus: String = String::new();
-            if cracker.VERBOSE
+            let mut milestone_status: String = String::new();
+            if cracker.verbose
             {
-                milestoneStatus.push_str("consumers: ");
-                milestoneStatus.push_str(self.consumerCount.load(Ordering::Relaxed).to_string().as_str());
-                milestoneStatus.push_str("; queue size: ");
-                milestoneStatus.push_str(queueSize.to_string().as_str());
-                milestoneStatus.push_str("/");
-                milestoneStatus.push_str(self.portionQueue.getMaxSize().to_string().as_str());
+                milestone_status.push_str("consumers: ");
+                milestone_status.push_str(self.consumer_count.load(Ordering::Relaxed).to_string().as_str());
+                milestone_status.push_str("; queue size: ");
+                milestone_status.push_str(queue_size.to_string().as_str());
+                milestone_status.push_str("/");
+                milestone_status.push_str(self.portion_queue.get_max_size().to_string().as_str());
             }
             
-            let grillesPerSecond: Option<u64> =
-                cracker.milestone(milestoneEnd, grilleCountSoFar, &mut milestoneState.crackerMilestoneState, milestoneStatus);
-            let grillesPerSecond: u64 =
-                match grillesPerSecond
+            let grilles_per_second: Option<u64> =
+                cracker.milestone(milestone_end, grille_count_so_far, &mut milestone_state.cracker_milestone_state, milestone_status);
+            let grilles_per_second: u64 =
+                match grilles_per_second
                 {
                     None =>
                     {
                         return;
                     }
-                    Some(grillesPerSecond) =>
+                    Some(grilles_per_second) =>
                     {
-                        grillesPerSecond
+                        grilles_per_second
                     }
                 };
             
-            if grillesPerSecond > milestoneState.bestGrillesPerSecond
+            if grilles_per_second > milestone_state.best_grilles_per_second
             {
-                milestoneState.bestGrillesPerSecond = grillesPerSecond;
-                milestoneState.bestConsumerCount = self.consumerCount.load(Ordering::Relaxed) as usize;
+                milestone_state.best_grilles_per_second = grilles_per_second;
+                milestone_state.best_consumer_count = self.consumer_count.load(Ordering::Relaxed) as usize;
             }
             
-            if grilleCountSoFar < cracker.grilleCount
+            if grille_count_so_far < cracker.grille_count
             {
-                if grillesPerSecond < milestoneState.prevGrillesPerSecond
+                if grilles_per_second < milestone_state.prev_grilles_per_second
                 {
-                    milestoneState.improving -= 1;
+                    milestone_state.improving -= 1;
                 }
-                else if grillesPerSecond > milestoneState.prevGrillesPerSecond
+                else if grilles_per_second > milestone_state.prev_grilles_per_second
                 {
-                    milestoneState.improving += 1;
+                    milestone_state.improving += 1;
                 }
     
-                if milestoneState.improving >= 1 || milestoneState.improving <= -2
+                if milestone_state.improving >= 1 || milestone_state.improving <= -2
                 {
-                    if milestoneState.improving < 0
+                    if milestone_state.improving < 0
                     {
-                        milestoneState.addingThreads = !milestoneState.addingThreads;
+                        milestone_state.adding_threads = !milestone_state.adding_threads;
                     }
-                    milestoneState.improving = 0;
+                    milestone_state.improving = 0;
     
-                    if milestoneState.addingThreads
+                    if milestone_state.adding_threads
                     {
-                        let _ = self.consumerThreads.push(self.startConsumerThread(cracker));
+                        let _ = self.consumer_threads.push(self.start_consumer_thread(cracker));
                     }
                     else
                     {
-                        self.shutdownNConsumers.fetch_add(1, Ordering::Release);
+                        self.shutdown_n_consumers.fetch_add(1, Ordering::Release);
                     }
                 }
     
-                milestoneState.prevGrillesPerSecond = grillesPerSecond;
+                milestone_state.prev_grilles_per_second = grilles_per_second;
             }
         }
     }
     
-    fn milestonesSummary(self: Arc<Self>, _cracker: &Arc<TurningGrilleCracker>) -> String
+    fn milestones_summary(self: Arc<Self>, _cracker: &Arc<TurningGrilleCracker>) -> String
     {
-        let milestoneState = self.milestoneStateMutex.lock().unwrap();
+        let milestone_state = self.milestone_state_mutex.lock().unwrap();
         let mut ret: String = String::from("best consumer count: ");
-        ret.push_str(milestoneState.bestConsumerCount.to_string().as_str());
+        ret.push_str(milestone_state.best_consumer_count.to_string().as_str());
         ret
     }
 }
 
 impl TurningGrilleCrackerProducerConsumer
 {
-    pub fn new(initialConsumerCount: usize, producerCount: usize, portionQueue: Arc<dyn MPMC_PortionQueue<Grille>>) -> Self
+    pub fn new(initial_consumer_count: usize, producer_count: usize, portion_queue: Arc<dyn MpmcPortionQueue<Grille>>) -> Self
     {
         Self
         {
-            initialConsumerCount: initialConsumerCount,
-            producerCount: producerCount,
-            portionQueue: portionQueue,
+            initial_consumer_count: initial_consumer_count,
+            producer_count: producer_count,
+            portion_queue: portion_queue,
 
-            consumerCount: AtomicIsize::new(0),
-            consumerThreads: ConcurrentQueue::<JoinHandle<()>>::unbounded(),
-            shutdownNConsumers: AtomicIsize::new(0),
+            consumer_count: AtomicIsize::new(0),
+            consumer_threads: ConcurrentQueue::<JoinHandle<()>>::unbounded(),
+            shutdown_n_consumers: AtomicIsize::new(0),
             
-            milestoneStateMutex: Mutex::new(ProducerConsumerMilestoneState::new())
+            milestone_state_mutex: Mutex::new(ProducerConsumerMilestoneState::new())
         }
     }
     
-    fn startProducerThreads(self: &Arc<Self>, cracker: &Arc<TurningGrilleCracker>) -> Vec<JoinHandle<()>>
+    fn start_producer_threads(self: &Arc<Self>, cracker: &Arc<TurningGrilleCracker>) -> Vec<JoinHandle<()>>
     {
-        let mut producerThreads: Vec<JoinHandle<()>> = Vec::with_capacity(self.producerCount);
+        let mut producer_threads: Vec<JoinHandle<()>> = Vec::with_capacity(self.producer_count);
         
-        let mut nextIntervalBegin: u64 = 0;
-        let intervalLength: u64 = (cracker.grilleCount as f64 / self.producerCount as f64).ceil() as u64;
-        for i in 0..self.producerCount
+        let mut next_interval_begin: u64 = 0;
+        let interval_length: u64 = (cracker.grille_count as f64 / self.producer_count as f64).ceil() as u64;
+        for i in 0..self.producer_count
         {
-            let portionQueue: Arc<dyn MPMC_PortionQueue<Grille>> = self.portionQueue.clone();
-            let mut grilleInterval: GrilleInterval = GrilleInterval::new(cracker.sideLength / 2, nextIntervalBegin,
-                if i < self.producerCount - 1 { nextIntervalBegin + intervalLength } else { cracker.grilleCount });
+            let portion_queue: Arc<dyn MpmcPortionQueue<Grille>> = self.portion_queue.clone();
+            let mut grille_interval: GrilleInterval = GrilleInterval::new(cracker.side_length / 2, next_interval_begin,
+                if i < self.producer_count - 1 { next_interval_begin + interval_length } else { cracker.grille_count });
                 
-            producerThreads.push(thread::spawn(move ||
+            producer_threads.push(thread::spawn(move ||
                 {
                     loop
                     {
-                        let grille: Option<Grille> = grilleInterval.cloneNext();
+                        let grille: Option<Grille> = grille_interval.clone_next();
                         match grille
                         {
                             None =>
@@ -464,68 +464,68 @@ impl TurningGrilleCrackerProducerConsumer
                             }
                             Some(grille) =>
                             {
-                                portionQueue.addPortion(grille);
+                                portion_queue.add_portion(grille);
                             }
                         };
                     }
                 }));
                 
-            nextIntervalBegin += intervalLength;
+            next_interval_begin += interval_length;
         }
         
-        producerThreads
+        producer_threads
     }
     
-    fn startInitialConsumerThreads(self: &Arc<Self>, cracker: &Arc<TurningGrilleCracker>)
+    fn start_initial_consumer_threads(self: &Arc<Self>, cracker: &Arc<TurningGrilleCracker>)
     {
-        for _i in 0..self.initialConsumerCount
+        for _i in 0..self.initial_consumer_count
         {
-            let _ = self.consumerThreads.push(self.startConsumerThread(cracker));
+            let _ = self.consumer_threads.push(self.start_consumer_thread(cracker));
         }
     }
     
-    fn startConsumerThread(self: &Arc<Self>, cracker: &Arc<TurningGrilleCracker>) -> JoinHandle<()>
+    fn start_consumer_thread(self: &Arc<Self>, cracker: &Arc<TurningGrilleCracker>) -> JoinHandle<()>
     {
-        self.consumerCount.fetch_add(1, Ordering::Release);
+        self.consumer_count.fetch_add(1, Ordering::Release);
         
-        let portionQueue: Arc<dyn MPMC_PortionQueue<Grille>> = self.portionQueue.clone();
+        let portion_queue: Arc<dyn MpmcPortionQueue<Grille>> = self.portion_queue.clone();
         let cracker: Arc<TurningGrilleCracker> = cracker.clone();
         let self_: Arc<Self> = self.clone();
         thread::spawn(move ||
             {
                 loop
                 {
-                    let grille: Option<Grille> = portionQueue.retrievePortion();
-                    let grilleCountSoFar:u64 = match grille
+                    let grille: Option<Grille> = portion_queue.retrieve_portion();
+                    let grille_count_so_far:u64 = match grille
                     {
                         None =>
                         {
-                            self_.consumerCount.fetch_sub(1, Ordering::Release);
+                            self_.consumer_count.fetch_sub(1, Ordering::Release);
                             break;    
                         }
                         Some(grille) =>
                         {
-                            cracker.applyGrille(&grille)
+                            cracker.apply_grille(&grille)
                         }
                     };
-                    cracker.registerOneAppliedGrill(grilleCountSoFar);
+                    cracker.register_one_applied_grill(grille_count_so_far);
                     
-                    if self_.shutdownNConsumers.load(Ordering::Relaxed) > 0
+                    if self_.shutdown_n_consumers.load(Ordering::Relaxed) > 0
                     {
-                        if self_.shutdownNConsumers.fetch_sub(1, Ordering::AcqRel) > 0
+                        if self_.shutdown_n_consumers.fetch_sub(1, Ordering::AcqRel) > 0
                         {
-                            if self_.consumerCount.fetch_sub(1, Ordering::AcqRel) > 1   // There should be at least one consumer running.
+                            if self_.consumer_count.fetch_sub(1, Ordering::AcqRel) > 1   // There should be at least one consumer running.
                             {
                                 break;
                             }
                             else
                             {
-                                self_.consumerCount.fetch_add(1, Ordering::Release);
+                                self_.consumer_count.fetch_add(1, Ordering::Release);
                             }
                         }
                         else
                         {
-                            self_.shutdownNConsumers.fetch_add(1, Ordering::Relaxed);
+                            self_.shutdown_n_consumers.fetch_add(1, Ordering::Relaxed);
                         }
                     }
                 }
@@ -537,8 +537,8 @@ impl TurningGrilleCrackerProducerConsumer
 
 struct SynclessMilestoneState
 {
-    grilleIntervalsCompletion: Vec<(Arc<AtomicU64>, u64)>,
-    crackerMilestoneState: TurningGrilleCrackerMilestoneState
+    grille_intervals_completion: Vec<(Arc<AtomicU64>, u64)>,
+    cracker_milestone_state: TurningGrilleCrackerMilestoneState
 }
 
 impl SynclessMilestoneState
@@ -547,80 +547,80 @@ impl SynclessMilestoneState
     {
         Self
         {
-            grilleIntervalsCompletion: Vec::<(Arc<AtomicU64>, u64)>::new(),
-            crackerMilestoneState: TurningGrilleCrackerMilestoneState::new()
+            grille_intervals_completion: Vec::<(Arc<AtomicU64>, u64)>::new(),
+            cracker_milestone_state: TurningGrilleCrackerMilestoneState::new()
         }
     }
 }
 
 pub struct TurningGrilleCrackerSyncless
 {
-    workersCount: AtomicUsize,
-    milestoneStateMutex: Mutex<SynclessMilestoneState>
+    worker_count: AtomicUsize,
+    milestone_state_mutex: Mutex<SynclessMilestoneState>
 }
 
 impl TurningGrilleCrackerImplDetails for TurningGrilleCrackerSyncless
 {
-    fn modifyCrackerMilestoneState(self: Arc<Self>, cracker: &Arc<TurningGrilleCracker>,
-            accessor: fn(cracker: &Arc<TurningGrilleCracker>, crackerMilestoneState: &mut TurningGrilleCrackerMilestoneState))
+    fn modify_cracker_milestone_state(self: Arc<Self>, cracker: &Arc<TurningGrilleCracker>,
+            accessor: fn(cracker: &Arc<TurningGrilleCracker>, cracker_milestone_state: &mut TurningGrilleCrackerMilestoneState))
     {
-        let mut milestoneLock = self.milestoneStateMutex.lock().unwrap();
-        accessor(cracker, &mut milestoneLock.crackerMilestoneState);
+        let mut milestone_lock = self.milestone_state_mutex.lock().unwrap();
+        accessor(cracker, &mut milestone_lock.cracker_milestone_state);
     }
 
-    fn cloneCrackerMilestoneState(self: Arc<Self>) -> TurningGrilleCrackerMilestoneState
+    fn clone_cracker_milestone_state(self: Arc<Self>) -> TurningGrilleCrackerMilestoneState
     {
-        let milestoneLock = self.milestoneStateMutex.lock().unwrap();
-        milestoneLock.crackerMilestoneState.clone()
+        let milestone_lock = self.milestone_state_mutex.lock().unwrap();
+        milestone_lock.cracker_milestone_state.clone()
     }
 
-    fn bruteForce(self: Arc<Self>, cracker: &Arc<TurningGrilleCracker>)
+    fn brute_force(self: Arc<Self>, cracker: &Arc<TurningGrilleCracker>)
     {
-        let cpuCount: usize = available_parallelism().unwrap().get();
+        let cpu_count: usize = available_parallelism().unwrap().get();
         
-        let workerThreads: Vec<JoinHandle<()>> = self.startWorkerThreads(cracker, cpuCount);
+        let worker_threads: Vec<JoinHandle<()>> = self.start_worker_threads(cracker, cpu_count);
 
-        for workerThread in &mut workerThreads.into_iter()
+        for worker_thread in &mut worker_threads.into_iter()
         {
-            let _ = workerThread.join().unwrap();
+            let _ = worker_thread.join().unwrap();
         }
     }
     
-    fn tryMilestone(self: Arc<Self>, cracker: &Arc<TurningGrilleCracker>, milestoneEnd: Instant, grilleCountSoFar: u64)
+    fn try_milestone(self: Arc<Self>, cracker: &Arc<TurningGrilleCracker>, milestone_end: Instant, grille_count_so_far: u64)
     {
-        let milestoneTryLock = self.milestoneStateMutex.try_lock();
-        if milestoneTryLock.is_ok()
+        let milestone_try_lock = self.milestone_state_mutex.try_lock();
+        if milestone_try_lock.is_ok()
         {
-            let mut milestoneState = milestoneTryLock.unwrap();
+            let mut milestone_state = milestone_try_lock.unwrap();
             
-            let mut milestoneStatus: String = String::new();        
-            if cracker.VERBOSE
+            let mut milestone_status: String = String::new();        
+            if cracker.verbose
             {
-                milestoneStatus.push_str("workers: ");
-                milestoneStatus.push_str(self.workersCount.load(Ordering::Relaxed).to_string().as_str());
-                milestoneStatus.push_str("; completion per worker: ");
+                milestone_status.push_str("workers: ");
+                milestone_status.push_str(self.worker_count.load(Ordering::Relaxed).to_string().as_str());
+                milestone_status.push_str("; completion per worker: ");
 
                 let mut first: bool = true;
-                for (processedGrillsCount, totalGrillsCount) in &milestoneState.grilleIntervalsCompletion
+                for (processed_grills_count, total_grills_count) in &milestone_state.grille_intervals_completion
                 {
                     if !first
                     {
-                        milestoneStatus.push_str("/");
+                        milestone_status.push_str("/");
                     }
                     else
                     {
                         first = false;
                     }
                     
-                    let processedGrillsCount: u64 = processedGrillsCount.load(Ordering::Relaxed);
-                    let completion: f32 = processedGrillsCount as f32 * 100.0 / *totalGrillsCount as f32;
-                    milestoneStatus.push_str(format!("{:.1}", completion).as_str());
+                    let processed_grills_count: u64 = processed_grills_count.load(Ordering::Relaxed);
+                    let completion: f32 = processed_grills_count as f32 * 100.0 / *total_grills_count as f32;
+                    milestone_status.push_str(format!("{:.1}", completion).as_str());
                 }
 
-                milestoneStatus.push_str("% done");
+                milestone_status.push_str("% done");
             }
             
-            cracker.milestone(milestoneEnd, grilleCountSoFar, &mut milestoneState.crackerMilestoneState, milestoneStatus);
+            cracker.milestone(milestone_end, grille_count_so_far, &mut milestone_state.cracker_milestone_state, milestone_status);
         }
     }
 }
@@ -631,38 +631,38 @@ impl TurningGrilleCrackerSyncless
     {
         Self
         {
-            workersCount: AtomicUsize::new(0),
-            milestoneStateMutex: Mutex::new(SynclessMilestoneState::new())
+            worker_count: AtomicUsize::new(0),
+            milestone_state_mutex: Mutex::new(SynclessMilestoneState::new())
         }
     }
     
-    fn startWorkerThreads(self: &Arc<Self>, cracker: &Arc<TurningGrilleCracker>, workerCount: usize) -> Vec<JoinHandle<()>>
+    fn start_worker_threads(self: &Arc<Self>, cracker: &Arc<TurningGrilleCracker>, initial_worker_count: usize) -> Vec<JoinHandle<()>>
     {
-        let mut workerThreads: Vec<JoinHandle<()>> = Vec::with_capacity(workerCount);
+        let mut worker_threads: Vec<JoinHandle<()>> = Vec::with_capacity(initial_worker_count);
         
-        let mut milestoneLock = self.milestoneStateMutex.lock().unwrap();
-        milestoneLock.grilleIntervalsCompletion.reserve_exact(workerCount);
+        let mut milestone_lock = self.milestone_state_mutex.lock().unwrap();
+        milestone_lock.grille_intervals_completion.reserve_exact(initial_worker_count);
         
-        let mut nextIntervalBegin: u64 = 0;
-        let intervalLength: u64 = (cracker.grilleCount as f64 / workerCount as f64).ceil() as u64;
-        for i in 0..workerCount
+        let mut next_interval_begin: u64 = 0;
+        let interval_length: u64 = (cracker.grille_count as f64 / initial_worker_count as f64).ceil() as u64;
+        for i in 0..initial_worker_count
         {
-            self.workersCount.fetch_add(1, Ordering::Relaxed);
+            self.worker_count.fetch_add(1, Ordering::Relaxed);
             
-            let nextIntervalEnd: u64 = if i < workerCount - 1 { nextIntervalBegin + intervalLength } else { cracker.grilleCount };
-            let mut grilleInterval: GrilleInterval = GrilleInterval::new(cracker.sideLength / 2, nextIntervalBegin, nextIntervalEnd);
+            let next_interval_end: u64 = if i < initial_worker_count - 1 { next_interval_begin + interval_length } else { cracker.grille_count };
+            let mut grille_interval: GrilleInterval = GrilleInterval::new(cracker.side_length / 2, next_interval_begin, next_interval_end);
             
-            let processedGrillsCount: Arc<AtomicU64> = Arc::new(AtomicU64::new(0));
-            milestoneLock.grilleIntervalsCompletion.push((processedGrillsCount.clone(), (nextIntervalEnd - nextIntervalBegin)));
+            let processed_grills_count: Arc<AtomicU64> = Arc::new(AtomicU64::new(0));
+            milestone_lock.grille_intervals_completion.push((processed_grills_count.clone(), (next_interval_end - next_interval_begin)));
                 
             let cracker: Arc<TurningGrilleCracker> = cracker.clone();
             let self_: Arc<Self> = self.clone();
-            workerThreads.push(thread::spawn(move ||
+            worker_threads.push(thread::spawn(move ||
                 {
                     loop
                     {
-                        let grille: Option<&Grille> = grilleInterval.getNext();
-                        let grilleCountSoFar:u64 = match grille
+                        let grille: Option<&Grille> = grille_interval.get_next();
+                        let grille_count_so_far:u64 = match grille
                         {
                             None =>
                             {
@@ -670,20 +670,20 @@ impl TurningGrilleCrackerSyncless
                             }
                             Some(grille) =>
                             {
-                                cracker.applyGrille(grille)
+                                cracker.apply_grille(grille)
                             }
                         };
-                        cracker.registerOneAppliedGrill(grilleCountSoFar);
+                        cracker.register_one_applied_grill(grille_count_so_far);
                         
-                        processedGrillsCount.fetch_add(1, Ordering::Relaxed);
+                        processed_grills_count.fetch_add(1, Ordering::Relaxed);
                     }
-                    self_.workersCount.fetch_sub(1, Ordering::Relaxed);
+                    self_.worker_count.fetch_sub(1, Ordering::Relaxed);
                 }));
                 
-            nextIntervalBegin += intervalLength;
+            next_interval_begin += interval_length;
         }
         
-        workerThreads
+        worker_threads
     }
 }
 
@@ -691,7 +691,7 @@ impl TurningGrilleCrackerSyncless
 
 struct SerialMilestoneState
 {
-    crackerMilestoneState: TurningGrilleCrackerMilestoneState
+    cracker_milestone_state: TurningGrilleCrackerMilestoneState
 }
 
 impl SerialMilestoneState
@@ -700,42 +700,42 @@ impl SerialMilestoneState
     {
         Self
         {
-            crackerMilestoneState: TurningGrilleCrackerMilestoneState::new()
+            cracker_milestone_state: TurningGrilleCrackerMilestoneState::new()
         }
     }
 }
 
 pub struct TurningGrilleCrackerSerial
 {
-    milestoneStateMutex: Mutex<SerialMilestoneState>
+    milestone_state_mutex: Mutex<SerialMilestoneState>
 }
 
 impl TurningGrilleCrackerImplDetails for TurningGrilleCrackerSerial
 {
-    fn modifyCrackerMilestoneState(self: Arc<Self>, cracker: &Arc<TurningGrilleCracker>,
-            accessor: fn(cracker: &Arc<TurningGrilleCracker>, crackerMilestoneState: &mut TurningGrilleCrackerMilestoneState))
+    fn modify_cracker_milestone_state(self: Arc<Self>, cracker: &Arc<TurningGrilleCracker>,
+            accessor: fn(cracker: &Arc<TurningGrilleCracker>, cracker_milestone_state: &mut TurningGrilleCrackerMilestoneState))
     {
-        let mut milestoneLock = self.milestoneStateMutex.lock().unwrap();
-        accessor(cracker, &mut milestoneLock.crackerMilestoneState);
+        let mut milestone_lock = self.milestone_state_mutex.lock().unwrap();
+        accessor(cracker, &mut milestone_lock.cracker_milestone_state);
     }
 
-    fn cloneCrackerMilestoneState(self: Arc<Self>) -> TurningGrilleCrackerMilestoneState
+    fn clone_cracker_milestone_state(self: Arc<Self>) -> TurningGrilleCrackerMilestoneState
     {
-        let milestoneLock = self.milestoneStateMutex.lock().unwrap();
-        milestoneLock.crackerMilestoneState.clone()
+        let milestone_lock = self.milestone_state_mutex.lock().unwrap();
+        milestone_lock.cracker_milestone_state.clone()
     }
 
-    fn bruteForce(self: Arc<Self>, cracker: &Arc<TurningGrilleCracker>)
+    fn brute_force(self: Arc<Self>, cracker: &Arc<TurningGrilleCracker>)
     {
-        let mut grilleInterval: GrilleInterval = GrilleInterval::new(cracker.sideLength / 2, 0, cracker.grilleCount);
-        let mut milestoneStart: Instant = Instant::now();
-        let mut grilleCountAtMilestoneStart:u64 = 0;
-        let mut bestGrillesPerSecond: u64 = 0;
+        let mut grille_interval: GrilleInterval = GrilleInterval::new(cracker.side_length / 2, 0, cracker.grille_count);
+        let mut milestone_start: Instant = Instant::now();
+        let mut grille_count_at_milestone_start:u64 = 0;
+        let mut best_grilles_per_second: u64 = 0;
         
         loop
         {
-            let grille: Option<&Grille> = grilleInterval.getNext();
-            let grilleCountSoFar:u64 = match grille
+            let grille: Option<&Grille> = grille_interval.get_next();
+            let grille_count_so_far:u64 = match grille
             {
                 None =>
                 {
@@ -743,52 +743,52 @@ impl TurningGrilleCrackerImplDetails for TurningGrilleCrackerSerial
                 }
                 Some(grille) =>
                 {
-                    cracker.applyGrille(grille)
+                    cracker.apply_grille(grille)
                 }
             };
             
-            if grilleCountSoFar % (cracker.grilleCount / 1000) == 0   // A milestone every 0.1%.
+            if grille_count_so_far % (cracker.grille_count / 1000) == 0   // A milestone every 0.1%.
             {
-                let milestoneEnd: Instant = Instant::now();
-                let elapsedTime: Duration = milestoneEnd.duration_since(milestoneStart);
-                let elapsedTimeNs:u128 = elapsedTime.as_nanos();
-                if elapsedTimeNs > 0
+                let milestone_end: Instant = Instant::now();
+                let elapsed_time: Duration = milestone_end.duration_since(milestone_start);
+                let elapsed_time_ns:u128 = elapsed_time.as_nanos();
+                if elapsed_time_ns > 0
                 {
-                    let grilleCountForMilestone: u64 = grilleCountSoFar - grilleCountAtMilestoneStart;
-                    let grillesPerSecond: u64 = (grilleCountForMilestone as u128 * Duration::from_secs(1).as_nanos() / elapsedTimeNs) as u64;
-                    if grillesPerSecond > bestGrillesPerSecond
+                    let grille_count_for_milestone: u64 = grille_count_so_far - grille_count_at_milestone_start;
+                    let grilles_per_second: u64 = (grille_count_for_milestone as u128 * Duration::from_secs(1).as_nanos() / elapsed_time_ns) as u64;
+                    if grilles_per_second > best_grilles_per_second
                     {
-                        bestGrillesPerSecond = grillesPerSecond;
+                        best_grilles_per_second = grilles_per_second;
                     }
                     
-                    if cracker.VERBOSE
+                    if cracker.verbose
                     {
-                        let done: f32 = grilleCountSoFar as f32 * 100.0 / cracker.grilleCount as f32;
+                        let done: f32 = grille_count_so_far as f32 * 100.0 / cracker.grille_count as f32;
 
                         eprint!("{:.1}% done; ", done);
-                        eprint!("current speed: {} grilles/s; ", grillesPerSecond);
-                        eprint!("best speed so far: {} grilles/s", bestGrillesPerSecond);
+                        eprint!("current speed: {} grilles/s; ", grilles_per_second);
+                        eprint!("best speed so far: {} grilles/s", best_grilles_per_second);
                         eprintln!();
                     }
                     
-                    milestoneStart = milestoneEnd;
-                    grilleCountAtMilestoneStart = grilleCountSoFar;
+                    milestone_start = milestone_end;
+                    grille_count_at_milestone_start = grille_count_so_far;
                 }                
             }
         }
         {
-            let mut milestoneLock = self.milestoneStateMutex.lock().unwrap();
-            milestoneLock.crackerMilestoneState.bestGrillesPerSecond = bestGrillesPerSecond;
+            let mut milestone_lock = self.milestone_state_mutex.lock().unwrap();
+            milestone_lock.cracker_milestone_state.best_grilles_per_second = best_grilles_per_second;
         }
     }
 
-    fn tryMilestone(self: Arc<Self>, cracker: &Arc<TurningGrilleCracker>, milestoneEnd: Instant, grilleCountSoFar: u64)
+    fn try_milestone(self: Arc<Self>, cracker: &Arc<TurningGrilleCracker>, milestone_end: Instant, grille_count_so_far: u64)
     {
-        let milestoneTryLock = self.milestoneStateMutex.try_lock();
-        if milestoneTryLock.is_ok()
+        let milestone_try_lock = self.milestone_state_mutex.try_lock();
+        if milestone_try_lock.is_ok()
         {
-            let mut milestoneState = milestoneTryLock.unwrap();
-            cracker.milestone(milestoneEnd, grilleCountSoFar, &mut milestoneState.crackerMilestoneState, "".to_string());
+            let mut milestone_state = milestone_try_lock.unwrap();
+            cracker.milestone(milestone_end, grille_count_so_far, &mut milestone_state.cracker_milestone_state, "".to_string());
         }
     }
 }
@@ -799,7 +799,7 @@ impl TurningGrilleCrackerSerial
     {
         Self
         {
-            milestoneStateMutex: Mutex::new(SerialMilestoneState::new())
+            milestone_state_mutex: Mutex::new(SerialMilestoneState::new())
         }
     }
 }

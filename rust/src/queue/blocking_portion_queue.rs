@@ -1,4 +1,4 @@
-use blown_queue::MPMC_PortionQueue;
+use blown_queue::MpmcPortionQueue;
 
 use std::collections::VecDeque;
 use std::sync::Condvar;
@@ -17,91 +17,91 @@ use std::time::Duration;
 struct TextbookPortionQueueUnsync<E>
 {
     queue: VecDeque<E>,
-    workDone: bool
+    work_done: bool
 }
 
 
 pub struct StdTextbookPortionQueue<E>
 {
-    maxSize: usize,
+    max_size: usize,
 
     mutex: Mutex<TextbookPortionQueueUnsync<E>>,
-    notEmptyCondition: Condvar,
-    notFullCondition: Condvar
+    not_empty_condition: Condvar,
+    not_full_condition: Condvar
 }
 
 impl<E> StdTextbookPortionQueue<E>
 {
-    pub fn new(maxSize: usize) -> Self
+    pub fn new(max_size: usize) -> Self
     {
         Self
         {
-            maxSize: maxSize,
+            max_size: max_size,
             mutex: Mutex::new(TextbookPortionQueueUnsync
                 {
-                    queue: VecDeque::with_capacity(maxSize),
-                    workDone: false
+                    queue: VecDeque::with_capacity(max_size),
+                    work_done: false
                 }),
-            notEmptyCondition: Condvar::new(),
-            notFullCondition: Condvar::new()
+            not_empty_condition: Condvar::new(),
+            not_full_condition: Condvar::new()
         }
     }
 }
 
-impl<E: Send + Sync> MPMC_PortionQueue<E> for StdTextbookPortionQueue<E>
+impl<E: Send + Sync> MpmcPortionQueue<E> for StdTextbookPortionQueue<E>
 {
-    fn addPortion(&self, portion: E)
+    fn add_portion(&self, portion: E)
     {
-        let mut selfUnsync = self.mutex.lock().unwrap();
+        let mut self_unsync = self.mutex.lock().unwrap();
         
-        while selfUnsync.queue.len() >= self.maxSize
+        while self_unsync.queue.len() >= self.max_size
         {
-            selfUnsync = self.notFullCondition.wait(selfUnsync).unwrap();
+            self_unsync = self.not_full_condition.wait(self_unsync).unwrap();
         }
         
-        selfUnsync.queue.push_back(portion);
+        self_unsync.queue.push_back(portion);
         
-        self.notEmptyCondition.notify_one();
+        self.not_empty_condition.notify_one();
     }
     
-    fn retrievePortion(&self) -> Option<E>
+    fn retrieve_portion(&self) -> Option<E>
     {
-        let mut selfUnsync = self.mutex.lock().unwrap();
+        let mut self_unsync = self.mutex.lock().unwrap();
         
-        while selfUnsync.queue.is_empty()
+        while self_unsync.queue.is_empty()
         {
-            if selfUnsync.workDone
+            if self_unsync.work_done
             {
                 return None;
             }
-            selfUnsync = self.notEmptyCondition.wait(selfUnsync).unwrap();
+            self_unsync = self.not_empty_condition.wait(self_unsync).unwrap();
         }
         
-        let portion: Option<E> = selfUnsync.queue.pop_front();
+        let portion: Option<E> = self_unsync.queue.pop_front();
         
-        self.notFullCondition.notify_one();
+        self.not_full_condition.notify_one();
         
         portion
     }
     
-    fn stopConsumers(&self)
+    fn stop_consumers(&self)
     {
-        let mut selfUnsync = self.mutex.lock().unwrap();
+        let mut self_unsync = self.mutex.lock().unwrap();
 
-        selfUnsync.workDone = true;
+        self_unsync.work_done = true;
 
-        self.notEmptyCondition.notify_all();
+        self.not_empty_condition.notify_all();
     }
     
-    fn getSize(&self) -> usize
+    fn get_size(&self) -> usize
     {
-        let selfUnsync = self.mutex.lock().unwrap();
-        selfUnsync.queue.len()
+        let self_unsync = self.mutex.lock().unwrap();
+        self_unsync.queue.len()
     }
     
-    fn getMaxSize(&self) -> usize
+    fn get_max_size(&self) -> usize
     {
-        self.maxSize
+        self.max_size
     }
 }
 
@@ -109,85 +109,85 @@ impl<E: Send + Sync> MPMC_PortionQueue<E> for StdTextbookPortionQueue<E>
 
 pub struct ParkingLotTextbookPortionQueue<E>
 {
-    maxSize: usize,
+    max_size: usize,
 
     mutex: parking_lot::Mutex<TextbookPortionQueueUnsync<E>>,
-    notEmptyCondition: parking_lot::Condvar,
-    notFullCondition: parking_lot::Condvar
+    not_empty_condition: parking_lot::Condvar,
+    not_full_condition: parking_lot::Condvar
 }
 
 impl<E> ParkingLotTextbookPortionQueue<E>
 {
-    pub fn new(maxSize: usize) -> Self
+    pub fn new(max_size: usize) -> Self
     {
         Self
         {
-            maxSize: maxSize,
+            max_size: max_size,
             mutex: parking_lot::Mutex::new(TextbookPortionQueueUnsync
                 {
-                    queue: VecDeque::with_capacity(maxSize),
-                    workDone: false
+                    queue: VecDeque::with_capacity(max_size),
+                    work_done: false
                 }),
-            notEmptyCondition: parking_lot::Condvar::new(),
-            notFullCondition: parking_lot::Condvar::new()
+            not_empty_condition: parking_lot::Condvar::new(),
+            not_full_condition: parking_lot::Condvar::new()
         }
     }
 }
 
-impl<E: Send + Sync> MPMC_PortionQueue<E> for ParkingLotTextbookPortionQueue<E>
+impl<E: Send + Sync> MpmcPortionQueue<E> for ParkingLotTextbookPortionQueue<E>
 {
-    fn addPortion(&self, portion: E)
+    fn add_portion(&self, portion: E)
     {
-        let mut selfUnsync = self.mutex.lock();
+        let mut self_unsync = self.mutex.lock();
         
-        while selfUnsync.queue.len() >= self.maxSize
+        while self_unsync.queue.len() >= self.max_size
         {
-            self.notFullCondition.wait(&mut selfUnsync);
+            self.not_full_condition.wait(&mut self_unsync);
         }
         
-        selfUnsync.queue.push_back(portion);
+        self_unsync.queue.push_back(portion);
         
-        self.notEmptyCondition.notify_one();
+        self.not_empty_condition.notify_one();
     }
     
-    fn retrievePortion(&self) -> Option<E>
+    fn retrieve_portion(&self) -> Option<E>
     {
-        let mut selfUnsync = self.mutex.lock();
+        let mut self_unsync = self.mutex.lock();
         
-        while selfUnsync.queue.is_empty()
+        while self_unsync.queue.is_empty()
         {
-            if selfUnsync.workDone
+            if self_unsync.work_done
             {
                 return None;
             }
-            self.notEmptyCondition.wait(&mut selfUnsync);
+            self.not_empty_condition.wait(&mut self_unsync);
         }
         
-        let portion: Option<E> = selfUnsync.queue.pop_front();
+        let portion: Option<E> = self_unsync.queue.pop_front();
         
-        self.notFullCondition.notify_one();
+        self.not_full_condition.notify_one();
         
         portion
     }
     
-    fn stopConsumers(&self)
+    fn stop_consumers(&self)
     {
-        let mut selfUnsync = self.mutex.lock();
+        let mut self_unsync = self.mutex.lock();
 
-        selfUnsync.workDone = true;
+        self_unsync.work_done = true;
 
-        self.notEmptyCondition.notify_all();
+        self.not_empty_condition.notify_all();
     }
     
-    fn getSize(&self) -> usize
+    fn get_size(&self) -> usize
     {
-        let selfUnsync = self.mutex.lock();
-        selfUnsync.queue.len()
+        let self_unsync = self.mutex.lock();
+        self_unsync.queue.len()
     }
     
-    fn getMaxSize(&self) -> usize
+    fn get_max_size(&self) -> usize
     {
-        self.maxSize
+        self.max_size
     }
 }
 
@@ -195,40 +195,40 @@ impl<E: Send + Sync> MPMC_PortionQueue<E> for ParkingLotTextbookPortionQueue<E>
 
 pub struct SyncMpmcPortionQueue<E>
 {
-    activeConsumerCount: AtomicUsize,
-    workDone: AtomicBool,
-    maxSize: usize,
+    active_consumer_count: AtomicUsize,
+    work_done: AtomicBool,
+    max_size: usize,
     sender: Sender<Option<E>>,
     receiver: Receiver<Option<E>>
 }
 
 impl<E> SyncMpmcPortionQueue<E>
 {
-    pub fn new(maxSize: usize) -> Self
+    pub fn new(max_size: usize) -> Self
     {
-        let (sender, receiver): (Sender<Option<E>>, Receiver<Option<E>>) = sync_channel::<Option<E>>(maxSize);
+        let (sender, receiver): (Sender<Option<E>>, Receiver<Option<E>>) = sync_channel::<Option<E>>(max_size);
         Self
         {
-            activeConsumerCount: AtomicUsize::new(0),
-            workDone: AtomicBool::new(false),
-            maxSize: maxSize,
+            active_consumer_count: AtomicUsize::new(0),
+            work_done: AtomicBool::new(false),
+            max_size: max_size,
             sender: sender,
             receiver: receiver
         }
     }
 }
 
-impl<E: Send + Sync> MPMC_PortionQueue<E> for SyncMpmcPortionQueue<E>
+impl<E: Send + Sync> MpmcPortionQueue<E> for SyncMpmcPortionQueue<E>
 {
-    fn addPortion(&self, portion: E)
+    fn add_portion(&self, portion: E)
     {
         let _ = self.sender.send(Some(portion));
     }
     
-    fn retrievePortion(&self) -> Option<E>
+    fn retrieve_portion(&self) -> Option<E>
     {
-        self.activeConsumerCount.fetch_add(1, Ordering::Release);
-        let portion: Option<E> = match self.workDone.load(Ordering::Acquire)
+        self.active_consumer_count.fetch_add(1, Ordering::Release);
+        let portion: Option<E> = match self.work_done.load(Ordering::Acquire)
         {
             false =>
             {
@@ -239,31 +239,31 @@ impl<E: Send + Sync> MPMC_PortionQueue<E> for SyncMpmcPortionQueue<E>
                 None
             }
         };
-        self.activeConsumerCount.fetch_sub(1, Ordering::Release);        
+        self.active_consumer_count.fetch_sub(1, Ordering::Release);        
         portion
     }
     
-    fn stopConsumers(&self)
+    fn stop_consumers(&self)
     {
         while !self.receiver.is_empty()
         {
             sleep(Duration::from_millis(1));
         }
-        self.workDone.store(true, Ordering::Release);
-        let activeConsumerCount: usize = self.activeConsumerCount.load(Ordering::Acquire);
-        for _i in 0..activeConsumerCount
+        self.work_done.store(true, Ordering::Release);
+        let active_consumer_count: usize = self.active_consumer_count.load(Ordering::Acquire);
+        for _i in 0..active_consumer_count
         {
             let _ = self.sender.send(None);
         }
     }
     
-    fn getSize(&self) -> usize
+    fn get_size(&self) -> usize
     {
         self.receiver.len()
     }
     
-    fn getMaxSize(&self) -> usize
+    fn get_max_size(&self) -> usize
     {
-        self.maxSize
+        self.max_size
     }
 }
