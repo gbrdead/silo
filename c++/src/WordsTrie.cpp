@@ -34,7 +34,7 @@ void WordsTrie::loadWords(const std::string& wordsFilePath)
 
         if (word.length() >= 3) // Short words significantly increase the count of false positives.
         {
-        	WordsTrie::addWord(*this->root, word.c_str());
+            WordsTrie::addWord(*this->root, word.c_str());
         }
     }
 }

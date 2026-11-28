@@ -53,7 +53,7 @@ public class TurningGrilleCrackerProducerConsumer
     @Override
     public void bruteForce(TurningGrilleCracker cracker)
     {
-    	List<Thread> producerThreads = this.startProducerThreads(cracker);
+        List<Thread> producerThreads = this.startProducerThreads(cracker);
         this.startInitialConsumerThreads(cracker);
         
         try
@@ -80,76 +80,76 @@ public class TurningGrilleCrackerProducerConsumer
     @Override
     public void tryMilestone(TurningGrilleCracker cracker, long milestoneEnd, long grilleCountSoFar)
     {
-    	if (this.milestoneStateMutex.tryLock())
-    	{
-    		try
-    		{
-		        int queueSize = this.portionQueue.getSize();
-		        
-		        String milestoneStatus = "";
-		        if (Silo.VERBOSE)
-		        {
-		        	StringBuilder status = new StringBuilder();
-		        	
-		            status.append("consumers: ");
-		            status.append(this.consumerCount.get());
-		            status.append("; queue size: ");
-		            status.append(queueSize);
-		            status.append("/");
-		            status.append(this.portionQueue.getMaxSize());
-		            
-		            milestoneStatus = status.toString();
-		        }
-		        
-		        Long grillesPerSecond = cracker.milestone(milestoneEnd, grilleCountSoFar, milestoneStatus);
-		        if (grillesPerSecond == null)
-		        {
-		        	return;
-		        }
-		
-		        if (grillesPerSecond > this.bestGrillesPerSecond)
-		        {
-		            this.bestGrillesPerSecond = grillesPerSecond;
-		            this.bestConsumerCount = this.consumerCount.get();
-		        }
-		
-		        if (grilleCountSoFar < cracker.grilleCount)
-		        {
-		            if (grillesPerSecond < this.prevGrillesPerSecond)
-		            {
-		                this.improving--;
-		            }
-		            else if (grillesPerSecond > this.prevGrillesPerSecond)
-		            {
-		                this.improving++;
-		            }
-		    
-		            if (this.improving >= 1 || this.improving <= -2)
-		            {
-		                if (this.improving < 0)
-		                {
-		                    this.addingThreads = !this.addingThreads;
-		                }
-		                this.improving = 0;
-		    
-		                if (this.addingThreads)
-		                {
-		                    this.consumerThreads.add(this.startConsumerThread(cracker));
-		                }
-		                else
-		                {
-		                    this.shutdownNConsumers.getAndIncrement();
-		                }
-		            }
-		    
-		            this.prevGrillesPerSecond = grillesPerSecond;
-		        }
-    		}
-    		finally
-    		{
-    			this.milestoneStateMutex.unlock();
-    		}
-    	}
+        if (this.milestoneStateMutex.tryLock())
+        {
+            try
+            {
+                int queueSize = this.portionQueue.getSize();
+                
+                String milestoneStatus = "";
+                if (Silo.VERBOSE)
+                {
+                    StringBuilder status = new StringBuilder();
+                    
+                    status.append("consumers: ");
+                    status.append(this.consumerCount.get());
+                    status.append("; queue size: ");
+                    status.append(queueSize);
+                    status.append("/");
+                    status.append(this.portionQueue.getMaxSize());
+                    
+                    milestoneStatus = status.toString();
+                }
+                
+                Long grillesPerSecond = cracker.milestone(milestoneEnd, grilleCountSoFar, milestoneStatus);
+                if (grillesPerSecond == null)
+                {
+                    return;
+                }
+        
+                if (grillesPerSecond > this.bestGrillesPerSecond)
+                {
+                    this.bestGrillesPerSecond = grillesPerSecond;
+                    this.bestConsumerCount = this.consumerCount.get();
+                }
+        
+                if (grilleCountSoFar < cracker.grilleCount)
+                {
+                    if (grillesPerSecond < this.prevGrillesPerSecond)
+                    {
+                        this.improving--;
+                    }
+                    else if (grillesPerSecond > this.prevGrillesPerSecond)
+                    {
+                        this.improving++;
+                    }
+            
+                    if (this.improving >= 1 || this.improving <= -2)
+                    {
+                        if (this.improving < 0)
+                        {
+                            this.addingThreads = !this.addingThreads;
+                        }
+                        this.improving = 0;
+            
+                        if (this.addingThreads)
+                        {
+                            this.consumerThreads.add(this.startConsumerThread(cracker));
+                        }
+                        else
+                        {
+                            this.shutdownNConsumers.getAndIncrement();
+                        }
+                    }
+            
+                    this.prevGrillesPerSecond = grillesPerSecond;
+                }
+            }
+            finally
+            {
+                this.milestoneStateMutex.unlock();
+            }
+        }
     }
     
     @Override
@@ -160,8 +160,8 @@ public class TurningGrilleCrackerProducerConsumer
 
     private List<Thread> startProducerThreads(TurningGrilleCracker cracker)
     {
-    	List<Thread> producerThreads = new ArrayList<>(this.producerCount);
-    	
+        List<Thread> producerThreads = new ArrayList<>(this.producerCount);
+        
         long nextIntervalBegin = 0;
         long intervalLength = (long)Math.ceil((double)cracker.grilleCount / this.producerCount);
         for (int i = 0; i < this.producerCount; i++)
@@ -173,22 +173,22 @@ public class TurningGrilleCrackerProducerConsumer
             {
                 while (true)
                 {
-                	Grille grille = grilleInterval.cloneNext();
-                	if (grille == null)
-                	{
-                		break;
-                	}
-                	while (true)
-                	{
-	                	try
-	                	{
-	                		this.portionQueue.addPortion(grille);
-	                		break;
-	                	}
-	                	catch (InterruptedException e)
-	                	{
-	                	}
-                	}
+                    Grille grille = grilleInterval.cloneNext();
+                    if (grille == null)
+                    {
+                        break;
+                    }
+                    while (true)
+                    {
+                        try
+                        {
+                            this.portionQueue.addPortion(grille);
+                            break;
+                        }
+                        catch (InterruptedException e)
+                        {
+                        }
+                    }
                 }
             });
             producerThreads.add(producerThread);
@@ -216,43 +216,43 @@ public class TurningGrilleCrackerProducerConsumer
         {
             while (true)
             {
-            	Grille grille;
-            	while (true)
-            	{
-            		try
-            		{
-            			grille = portionQueue.retrievePortion();
-            			break;
-            		}
-            		catch (InterruptedException e)
-            		{
-            		}
-            	}
-            	if (grille == null)
-            	{
-            		this.consumerCount.getAndDecrement();
-            		break;
-            	}
-            	long grilleCountSoFar = cracker.applyGrille(grille);
+                Grille grille;
+                while (true)
+                {
+                    try
+                    {
+                        grille = portionQueue.retrievePortion();
+                        break;
+                    }
+                    catch (InterruptedException e)
+                    {
+                    }
+                }
+                if (grille == null)
+                {
+                    this.consumerCount.getAndDecrement();
+                    break;
+                }
+                long grilleCountSoFar = cracker.applyGrille(grille);
                 cracker.registerOneAppliedGrill(grilleCountSoFar);
                 
                 if (this.shutdownNConsumers.get() > 0)
                 {
-	              	if (this.shutdownNConsumers.getAndDecrement() > 0)
-	                {
-	                	if (this.consumerCount.getAndDecrement() > 1)	// There should be at least one consumer running.
-						{
-							break;
-						}
-						else
-						{
-							this.consumerCount.getAndIncrement();
-						}
-	                }
-	                else
-	                {
-	                	this.shutdownNConsumers.getAndIncrement();
-	                }
+                      if (this.shutdownNConsumers.getAndDecrement() > 0)
+                    {
+                        if (this.consumerCount.getAndDecrement() > 1)    // There should be at least one consumer running.
+                        {
+                            break;
+                        }
+                        else
+                        {
+                            this.consumerCount.getAndIncrement();
+                        }
+                    }
+                    else
+                    {
+                        this.shutdownNConsumers.getAndIncrement();
+                    }
                 }
             }
         });

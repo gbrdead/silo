@@ -21,8 +21,8 @@ class TextbookPortionQueue :
     public MpmcPortionQueue<E>
 {
 private:
-	std::queue<E> queue;
-	bool workDone;
+    std::queue<E> queue;
+    bool workDone;
 
     std::size_t maxSize;
 
@@ -45,12 +45,12 @@ public:
 
 template <typename E>
 TextbookPortionQueue<E>::TextbookPortionQueue(std::size_t maxSize) :
-	queue(),
+    queue(),
     workDone(false),
     maxSize(maxSize),
-	mutex(),
-	notEmptyCondition(),
-	notFullCondition()
+    mutex(),
+    notEmptyCondition(),
+    notFullCondition()
 {
 }
 
@@ -152,21 +152,21 @@ protected:
 
 template <typename E>
 BlockingPortionQueue<E>::BlockingPortionQueue(std::size_t maxSize) :
-	activeConsumerCount(0),
-	workDone(false),
-	maxSize(maxSize)
+    activeConsumerCount(0),
+    workDone(false),
+    maxSize(maxSize)
 {
 }
 
 template <typename E>
 std::optional<E> BlockingPortionQueue<E>::retrievePortion()
 {
-	this->activeConsumerCount.fetch_add(1, std::memory_order_release);
-	std::optional<E> portion;
-	if (!this->workDone.load(std::memory_order_acquire))
-	{
-		this->retrievePortion(portion);
-	}
+    this->activeConsumerCount.fetch_add(1, std::memory_order_release);
+    std::optional<E> portion;
+    if (!this->workDone.load(std::memory_order_acquire))
+    {
+        this->retrievePortion(portion);
+    }
     this->activeConsumerCount.fetch_sub(1, std::memory_order_release);
     return portion;
 }
@@ -174,12 +174,12 @@ std::optional<E> BlockingPortionQueue<E>::retrievePortion()
 template <typename E>
 void BlockingPortionQueue<E>::stopConsumers()
 {
-	while (!this->isEmpty())
-	{
-		std::this_thread::sleep_for(std::chrono::milliseconds(1));
-	}
-	this->workDone.store(true, std::memory_order_release);
-	std::size_t activeConsumerCount = this->activeConsumerCount.load(std::memory_order_acquire);
+    while (!this->isEmpty())
+    {
+        std::this_thread::sleep_for(std::chrono::milliseconds(1));
+    }
+    this->workDone.store(true, std::memory_order_release);
+    std::size_t activeConsumerCount = this->activeConsumerCount.load(std::memory_order_acquire);
     for (std::size_t i = 0; i < activeConsumerCount; i++)
     {
         this->addEmptyPortion();
@@ -217,8 +217,8 @@ protected:
 
 template <typename E>
 OneTBB_BoundedPortionQueue<E>::OneTBB_BoundedPortionQueue(std::size_t maxSize) :
-	BlockingPortionQueue<E>(maxSize),
-	queue()
+    BlockingPortionQueue<E>(maxSize),
+    queue()
 {
     this->queue.set_capacity(maxSize);
 }
@@ -284,8 +284,8 @@ protected:
 
 template <typename E>
 SyncBoundedPortionQueue<E>::SyncBoundedPortionQueue(std::size_t maxSize) :
-	BlockingPortionQueue<E>(maxSize),
-	queue(maxSize)
+    BlockingPortionQueue<E>(maxSize),
+    queue(maxSize)
 {
 }
 
@@ -304,13 +304,13 @@ void SyncBoundedPortionQueue<E>::addPortion(E&& portion)
 template <typename E>
 void SyncBoundedPortionQueue<E>::addEmptyPortion()
 {
-	this->queue.push_back(std::nullopt);
+    this->queue.push_back(std::nullopt);
 }
 
 template <typename E>
 void SyncBoundedPortionQueue<E>::retrievePortion(std::optional<E>& portion)
 {
-	this->queue.pull_front(portion);
+    this->queue.pull_front(portion);
 }
 
 template <typename E>

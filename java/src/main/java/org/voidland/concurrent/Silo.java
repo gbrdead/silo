@@ -163,12 +163,12 @@ public class Silo
                 }
                 case "syncless":
                 {
-                	crackerImplDetails = new TurningGrilleCrackerSyncless();
+                    crackerImplDetails = new TurningGrilleCrackerSyncless();
                     break;
                 }
                 case "serial":
                 {
-                	crackerImplDetails = new TurningGrilleCrackerSerial();
+                    crackerImplDetails = new TurningGrilleCrackerSerial();
                     break;
                 }
                 default:
@@ -180,13 +180,13 @@ public class Silo
             TurningGrilleCracker cracker = new TurningGrilleCracker(cipherText, minDetectedWordAccount, crackerImplDetails);
             if (!Silo.VERBOSE)
             {
-            	Silo.heatCpu();
+                Silo.heatCpu();
             }
             SortedSet<String> candidates = cracker.bruteForce();
             
             if (!candidates.contains(clearText))
             {
-            	throw new NoSuchElementException("The correct clear text was not found among the decrypted candidates.");
+                throw new NoSuchElementException("The correct clear text was not found among the decrypted candidates.");
             }
         }
         catch (Exception e)

@@ -36,16 +36,16 @@ public class TurningGrilleCracker
 
     
     public TurningGrilleCracker(String cipherText, int minDetectedWordCount, TurningGrilleCrackerImplDetails implDetails)
-    	throws IOException
+        throws IOException
     {
-    	cipherText = cipherText.toUpperCase(Locale.ENGLISH);
-    	this.minDetectedWordAccount = minDetectedWordCount;
-    	if (TurningGrilleCracker.NOT_CAPITAL_ENGLISH_LETTERS_RE.matcher(cipherText).matches())
-    	{
-    		throw new IllegalArgumentException("The ciphertext must contain only English letters.");
-    	}
-    	this.cipherText = cipherText.toCharArray();
-    	
+        cipherText = cipherText.toUpperCase(Locale.ENGLISH);
+        this.minDetectedWordAccount = minDetectedWordCount;
+        if (TurningGrilleCracker.NOT_CAPITAL_ENGLISH_LETTERS_RE.matcher(cipherText).matches())
+        {
+            throw new IllegalArgumentException("The ciphertext must contain only English letters.");
+        }
+        this.cipherText = cipherText.toCharArray();
+        
         this.sideLength = (int)Math.sqrt(this.cipherText.length);
         if (this.sideLength == 0  ||  this.sideLength % 2 != 0  ||  this.sideLength * this.sideLength != this.cipherText.length)
         {
@@ -57,8 +57,8 @@ public class TurningGrilleCracker
         {
             this.grilleCount *= 4;
         }
-    	
-    	this.wordsTrie = new WordsTrie(TurningGrilleCracker.WORDS_FILE_PATH);
+        
+        this.wordsTrie = new WordsTrie(TurningGrilleCracker.WORDS_FILE_PATH);
     
         this.grilleCountSoFar = new AtomicLong(0);
         this.grilleCountAtMilestoneStart = 0;
@@ -69,7 +69,7 @@ public class TurningGrilleCracker
     
     public SortedSet<String> bruteForce()
     {
-    	this.candidates = new TreeSet<>();
+        this.candidates = new TreeSet<>();
         this.start = System.nanoTime();
         this.milestoneStart = this.start;
         
@@ -168,10 +168,10 @@ public class TurningGrilleCracker
         int wordsFound = this.wordsTrie.countWords(candidate);
         if (wordsFound >= this.minDetectedWordAccount)
         {
-        	synchronized (this.candidates)
-        	{
-        		this.candidates.add(candidate.toString());
-        	}
+            synchronized (this.candidates)
+            {
+                this.candidates.add(candidate.toString());
+            }
             if (Silo.VERBOSE)
             {
                 System.out.println(wordsFound + ": " + candidate);

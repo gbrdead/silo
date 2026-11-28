@@ -36,7 +36,7 @@ public:
 
 template <typename E>
 OneTBB_PortionQueue<E>::OneTBB_PortionQueue(std::size_t maxSize) :
-	queue()
+    queue()
 {
 }
 
@@ -72,18 +72,18 @@ public:
 
 template <typename E>
 Kirsch1FifoPortionQueue<E>::Kirsch1FifoPortionQueue(std::size_t maxSize) :
-	queue(1)
+    queue(1)
 {
 }
 
 template <typename E>
 Kirsch1FifoPortionQueue<E>::~Kirsch1FifoPortionQueue()
 {
-	E* portionCopy;
-	while (this->queue.try_pop(portionCopy))
-	{
-	    delete portionCopy;
-	}
+    E* portionCopy;
+    while (this->queue.try_pop(portionCopy))
+    {
+        delete portionCopy;
+    }
 }
 
 template <typename E>
@@ -126,18 +126,18 @@ public:
 
 template <typename E>
 KirschBounded1FifoPortionQueue<E>::KirschBounded1FifoPortionQueue(std::size_t maxSize) :
-	queue(1, maxSize)
+    queue(1, maxSize)
 {
 }
 
 template <typename E>
 KirschBounded1FifoPortionQueue<E>::~KirschBounded1FifoPortionQueue()
 {
-	E* portionCopy;
-	while (this->queue.try_pop(portionCopy))
-	{
-	    delete portionCopy;
-	}
+    E* portionCopy;
+    while (this->queue.try_pop(portionCopy))
+    {
+        delete portionCopy;
+    }
 }
 
 template <typename E>
@@ -184,7 +184,7 @@ public:
 
 template <typename E>
 NikolaevPortionQueue<E>::NikolaevPortionQueue(std::size_t maxSize) :
-	queue()
+    queue()
 {
 }
 
@@ -219,14 +219,14 @@ public:
 
 template <typename E>
 NikolaevBoundedPortionQueue<E>::NikolaevBoundedPortionQueue(std::size_t maxSize) :
-	queue(1 << (unsigned)std::ceill(std::log2l(maxSize)))
+    queue(1 << (unsigned)std::ceill(std::log2l(maxSize)))
 {
 }
 
 template <typename E>
 bool NikolaevBoundedPortionQueue<E>::tryEnqueue(E&& portion)
 {
-    return this->queue.try_push(portion);	// This queue has a bug, not using std::move here is a workaround.
+    return this->queue.try_push(portion);    // This queue has a bug, not using std::move here is a workaround.
 }
 
 template <typename E>

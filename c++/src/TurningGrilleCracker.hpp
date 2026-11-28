@@ -18,11 +18,11 @@
 
 #include <voidland/blown_queue/blown_queue_config.h>
 #ifdef HAVE_MOODYCAMEL_CONCURRENT_QUEUE
-#	ifdef HAVE_MOODYCAMEL_IN_INCLUDE_PATH
-#		include <concurrentqueue/moodycamel/concurrentqueue.h>
-#	else
-#		include <concurrentqueue/concurrentqueue.h>
-#	endif
+#    ifdef HAVE_MOODYCAMEL_IN_INCLUDE_PATH
+#        include <concurrentqueue/moodycamel/concurrentqueue.h>
+#    else
+#        include <concurrentqueue/concurrentqueue.h>
+#    endif
 #endif
 
 
@@ -50,20 +50,20 @@ class TurningGrilleCracker;
 class TurningGrilleCrackerImplDetails
 {
 public:
-	virtual ~TurningGrilleCrackerImplDetails();
+    virtual ~TurningGrilleCrackerImplDetails();
 
-	virtual void bruteForce(TurningGrilleCracker& cracker) = 0;
+    virtual void bruteForce(TurningGrilleCracker& cracker) = 0;
 
-	virtual void tryMilestone(TurningGrilleCracker& cracker, const std::chrono::steady_clock::time_point& milestoneEnd, uint64_t grilleCountSoFar) = 0;
-	virtual std::string milestonesSummary(TurningGrilleCracker& cracker);
+    virtual void tryMilestone(TurningGrilleCracker& cracker, const std::chrono::steady_clock::time_point& milestoneEnd, uint64_t grilleCountSoFar) = 0;
+    virtual std::string milestonesSummary(TurningGrilleCracker& cracker);
 };
 
 
 class TurningGrilleCracker
 {
-	friend class TurningGrilleCrackerProducerConsumer;
-	friend class TurningGrilleCrackerSyncless;
-	friend class TurningGrilleCrackerSerial;
+    friend class TurningGrilleCrackerProducerConsumer;
+    friend class TurningGrilleCrackerSyncless;
+    friend class TurningGrilleCrackerSerial;
 
 private:
     inline static const std::string WORDS_FILE_PATH = "3000words.txt";
@@ -101,16 +101,16 @@ private:
 
 
 class TurningGrilleCrackerProducerConsumer :
-		public TurningGrilleCrackerImplDetails
+        public TurningGrilleCrackerImplDetails
 {
 private:
     unsigned initialConsumerCount;
     unsigned producerCount;
     std::unique_ptr<queue::MpmcPortionQueue<Grille>> portionQueue;
 
-    std::atomic<int> consumerCount;			// This may get negative for a short while, so don't make it unsigned.
+    std::atomic<int> consumerCount;            // This may get negative for a short while, so don't make it unsigned.
     moodycamel::ConcurrentQueue<std::thread> consumerThreads;
-    std::atomic<int> shutdownNConsumers;	// This may get negative for a short while, so don't make it unsigned.
+    std::atomic<int> shutdownNConsumers;    // This may get negative for a short while, so don't make it unsigned.
 
     std::mutex milestoneStateMutex;
     int improving;
@@ -123,7 +123,7 @@ public:
     TurningGrilleCrackerProducerConsumer(unsigned initialConsumerCount, unsigned producerCount, std::unique_ptr<queue::MpmcPortionQueue<Grille>> portionQueue);
 
     void bruteForce(TurningGrilleCracker& cracker);
-	void tryMilestone(TurningGrilleCracker& cracker, const std::chrono::steady_clock::time_point& milestoneEnd, uint64_t grilleCountSoFar);
+    void tryMilestone(TurningGrilleCracker& cracker, const std::chrono::steady_clock::time_point& milestoneEnd, uint64_t grilleCountSoFar);
     std::string milestonesSummary(TurningGrilleCracker& cracker);
 
 private:
@@ -134,19 +134,19 @@ private:
 
 
 class TurningGrilleCrackerSyncless :
-		public TurningGrilleCrackerImplDetails
+        public TurningGrilleCrackerImplDetails
 {
 private:
-	std::atomic<unsigned> workerCount;
+    std::atomic<unsigned> workerCount;
 
-	std::mutex milestoneStateMutex;
-	std::vector<std::pair<std::unique_ptr<std::atomic<uint64_t>>, uint64_t>> grilleIntervalsCompletion;
+    std::mutex milestoneStateMutex;
+    std::vector<std::pair<std::unique_ptr<std::atomic<uint64_t>>, uint64_t>> grilleIntervalsCompletion;
 
 public:
     TurningGrilleCrackerSyncless();
 
     void bruteForce(TurningGrilleCracker& cracker);
-	void tryMilestone(TurningGrilleCracker& cracker, const std::chrono::steady_clock::time_point& milestoneEnd, uint64_t grilleCountSoFar);
+    void tryMilestone(TurningGrilleCracker& cracker, const std::chrono::steady_clock::time_point& milestoneEnd, uint64_t grilleCountSoFar);
 
 private:
     std::vector<std::thread> startWorkerThreads(TurningGrilleCracker& cracker, unsigned workerCount);
@@ -154,13 +154,13 @@ private:
 
 
 class TurningGrilleCrackerSerial :
-		public TurningGrilleCrackerImplDetails
+        public TurningGrilleCrackerImplDetails
 {
 public:
     TurningGrilleCrackerSerial();
 
     void bruteForce(TurningGrilleCracker& cracker);
-	void tryMilestone(TurningGrilleCracker& cracker, const std::chrono::steady_clock::time_point& milestoneEnd, uint64_t grilleCountSoFar);
+    void tryMilestone(TurningGrilleCracker& cracker, const std::chrono::steady_clock::time_point& milestoneEnd, uint64_t grilleCountSoFar);
 };
 
 

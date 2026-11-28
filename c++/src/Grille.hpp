@@ -77,11 +77,11 @@ inline Grille& Grille::operator=(Grille&& other) noexcept
 
 inline Grille& Grille::operator++() noexcept
 {
-	for (uint8_t& hole : this->holes)
+    for (uint8_t& hole : this->holes)
     {
         if (hole < 3)
         {
-        	hole++;
+            hole++;
             break;
         }
         hole = 0;

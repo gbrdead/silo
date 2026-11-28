@@ -32,20 +32,20 @@ TurningGrilleCrackerImplDetails::~TurningGrilleCrackerImplDetails()
 
 std::string TurningGrilleCrackerImplDetails::milestonesSummary(TurningGrilleCracker& cracker)
 {
-	return "";
+    return "";
 }
 
 
 TurningGrilleCracker::TurningGrilleCracker(const std::string& cipherText, unsigned minDetectedWordCount, std::unique_ptr<TurningGrilleCrackerImplDetails> implDetails) :
     grilleCountSoFar(0),
     cipherText(cipherText),
-	minDetectedWordCount(minDetectedWordCount),
+    minDetectedWordCount(minDetectedWordCount),
     wordsTrie(TurningGrilleCracker::WORDS_FILE_PATH),
-	candidatesMutex(),
-	candidates(),
+    candidatesMutex(),
+    candidates(),
     grilleCountAtMilestoneStart(0),
     bestGrillesPerSecond(0),
-	implDetails(std::move(implDetails))
+    implDetails(std::move(implDetails))
 {
     boost::to_upper(this->cipherText);
     if (boost::regex_match(this->cipherText, NOT_CAPITAL_ENGLISH_LETTERS_RE))
@@ -125,46 +125,46 @@ uint64_t TurningGrilleCracker::applyGrille(const Grille& grille)
 
 void TurningGrilleCracker::registerOneAppliedGrill(uint64_t grilleCountSoFar)
 {
-	if (grilleCountSoFar % (this->grilleCount / 1000) == 0)   // A milestone every 0.1%.
+    if (grilleCountSoFar % (this->grilleCount / 1000) == 0)   // A milestone every 0.1%.
     {
-		std::chrono::steady_clock::time_point milestoneEnd = std::chrono::steady_clock::now();
-		this->implDetails->tryMilestone(*this, milestoneEnd, grilleCountSoFar);
+        std::chrono::steady_clock::time_point milestoneEnd = std::chrono::steady_clock::now();
+        this->implDetails->tryMilestone(*this, milestoneEnd, grilleCountSoFar);
     }
 }
 
 std::optional<uint64_t> TurningGrilleCracker::milestone(const std::chrono::steady_clock::time_point& milestoneEnd, uint64_t grilleCountSoFar, const std::string& milestoneDetailsStatus)
 {
-	std::chrono::steady_clock::duration elapsedTime = milestoneEnd - this->milestoneStart;
-	std::chrono::duration<int64_t, std::nano>::rep elapsedTimeNs = std::chrono::duration_cast<std::chrono::nanoseconds>(elapsedTime).count();
-	if (elapsedTimeNs > 0  &&  grilleCountSoFar >= this->grilleCountAtMilestoneStart)
-	{
-		uint64_t grilleCountForMilestone = grilleCountSoFar - this->grilleCountAtMilestoneStart;
-		uint64_t grillesPerSecond = grilleCountForMilestone * std::nano::den / elapsedTimeNs;
-		if (grillesPerSecond > this->bestGrillesPerSecond)
-		{
-			this->bestGrillesPerSecond = grillesPerSecond;
-		}
+    std::chrono::steady_clock::duration elapsedTime = milestoneEnd - this->milestoneStart;
+    std::chrono::duration<int64_t, std::nano>::rep elapsedTimeNs = std::chrono::duration_cast<std::chrono::nanoseconds>(elapsedTime).count();
+    if (elapsedTimeNs > 0  &&  grilleCountSoFar >= this->grilleCountAtMilestoneStart)
+    {
+        uint64_t grilleCountForMilestone = grilleCountSoFar - this->grilleCountAtMilestoneStart;
+        uint64_t grillesPerSecond = grilleCountForMilestone * std::nano::den / elapsedTimeNs;
+        if (grillesPerSecond > this->bestGrillesPerSecond)
+        {
+            this->bestGrillesPerSecond = grillesPerSecond;
+        }
 
-		if (VERBOSE)
-		{
-			float done = grilleCountSoFar * 100.0 / this->grilleCount;
+        if (VERBOSE)
+        {
+            float done = grilleCountSoFar * 100.0 / this->grilleCount;
 
-			std::cerr << std::fixed << std::setprecision(1) << done << "% done; ";
-			std::cerr << "current speed: " << grillesPerSecond << " grilles/s; ";
-			std::cerr << "best speed so far: " << this->bestGrillesPerSecond << " grilles/s";
-			if (milestoneDetailsStatus.length() > 0)
-			{
-				std::cerr << "; " << milestoneDetailsStatus;
-			}
-			std::cerr << std::endl;
-		}
+            std::cerr << std::fixed << std::setprecision(1) << done << "% done; ";
+            std::cerr << "current speed: " << grillesPerSecond << " grilles/s; ";
+            std::cerr << "best speed so far: " << this->bestGrillesPerSecond << " grilles/s";
+            if (milestoneDetailsStatus.length() > 0)
+            {
+                std::cerr << "; " << milestoneDetailsStatus;
+            }
+            std::cerr << std::endl;
+        }
 
-		this->milestoneStart = milestoneEnd;
-		this->grilleCountAtMilestoneStart = grilleCountSoFar;
+        this->milestoneStart = milestoneEnd;
+        this->grilleCountAtMilestoneStart = grilleCountSoFar;
 
-		return std::optional<uint64_t>(grillesPerSecond);
-	}
-	return std::optional<uint64_t>();
+        return std::optional<uint64_t>(grillesPerSecond);
+    }
+    return std::optional<uint64_t>();
 }
 
 void TurningGrilleCracker::findWordsAndReport(const std::string& candidate)
@@ -172,10 +172,10 @@ void TurningGrilleCracker::findWordsAndReport(const std::string& candidate)
     unsigned wordsFound = this->wordsTrie.countWords(candidate);
     if (wordsFound >= this->minDetectedWordCount)
     {
-    	{
-    		std::lock_guard candidatesLock(this->candidatesMutex);
-    		this->candidates.insert(candidate);
-    	}
+        {
+            std::lock_guard candidatesLock(this->candidatesMutex);
+            this->candidates.insert(candidate);
+        }
         if (VERBOSE)
         {
             std::cout << (std::to_string(wordsFound) + ": " + candidate + '\n');
@@ -189,20 +189,20 @@ TurningGrilleCrackerProducerConsumer::TurningGrilleCrackerProducerConsumer(unsig
     producerCount(producerCount),
     portionQueue(std::move(portionQueue)),
     consumerCount(0),
-	consumerThreads(),
-	shutdownNConsumers(0),
-	milestoneStateMutex(),
+    consumerThreads(),
+    shutdownNConsumers(0),
+    milestoneStateMutex(),
     improving(0),
     addingThreads(true),
     prevGrillesPerSecond(0),
-	bestConsumerCount(0),
+    bestConsumerCount(0),
     bestGrillesPerSecond(0)
 {
 }
 
 void TurningGrilleCrackerProducerConsumer::bruteForce(TurningGrilleCracker& cracker)
 {
-	std::vector<std::thread> producerThreads = this->startProducerThreads(cracker);
+    std::vector<std::thread> producerThreads = this->startProducerThreads(cracker);
     this->startInitialConsumerThreads(cracker);
 
     for (std::thread& producerThread : producerThreads)
@@ -223,63 +223,63 @@ void TurningGrilleCrackerProducerConsumer::tryMilestone(TurningGrilleCracker& cr
 {
     if (this->milestoneStateMutex.try_lock())
     {
-    	std::lock_guard milestoneStateLock(this->milestoneStateMutex, std::adopt_lock);
+        std::lock_guard milestoneStateLock(this->milestoneStateMutex, std::adopt_lock);
 
-		std::size_t queueSize = this->portionQueue->getSize();
+        std::size_t queueSize = this->portionQueue->getSize();
 
-		std::string milestoneStatus;
-		if (VERBOSE)
-		{
-			std::ostringstream s;
-			s << "consumers: " << this->consumerCount.load(std::memory_order_relaxed);
-			s << "; queue size: " << queueSize << "/" << this->portionQueue->getMaxSize();
-			milestoneStatus = s.str();
-		}
+        std::string milestoneStatus;
+        if (VERBOSE)
+        {
+            std::ostringstream s;
+            s << "consumers: " << this->consumerCount.load(std::memory_order_relaxed);
+            s << "; queue size: " << queueSize << "/" << this->portionQueue->getMaxSize();
+            milestoneStatus = s.str();
+        }
 
-		std::optional<uint64_t> grillesPerSecondOpt = cracker.milestone(milestoneEnd, grilleCountSoFar, milestoneStatus);
-		if (!grillesPerSecondOpt.has_value())
-		{
-			return;
-		}
-		uint64_t grillesPerSecond = *grillesPerSecondOpt;
+        std::optional<uint64_t> grillesPerSecondOpt = cracker.milestone(milestoneEnd, grilleCountSoFar, milestoneStatus);
+        if (!grillesPerSecondOpt.has_value())
+        {
+            return;
+        }
+        uint64_t grillesPerSecond = *grillesPerSecondOpt;
 
-		if (grillesPerSecond > this->bestGrillesPerSecond)
-		{
-			this->bestGrillesPerSecond = grillesPerSecond;
-			this->bestConsumerCount = this->consumerCount.load(std::memory_order_relaxed);
-		}
+        if (grillesPerSecond > this->bestGrillesPerSecond)
+        {
+            this->bestGrillesPerSecond = grillesPerSecond;
+            this->bestConsumerCount = this->consumerCount.load(std::memory_order_relaxed);
+        }
 
-		if (grilleCountSoFar < cracker.grilleCount)
-		{
-			if (grillesPerSecond < this->prevGrillesPerSecond)
-			{
-				this->improving--;
-			}
-			else if (grillesPerSecond > this->prevGrillesPerSecond)
-			{
-				this->improving++;
-			}
+        if (grilleCountSoFar < cracker.grilleCount)
+        {
+            if (grillesPerSecond < this->prevGrillesPerSecond)
+            {
+                this->improving--;
+            }
+            else if (grillesPerSecond > this->prevGrillesPerSecond)
+            {
+                this->improving++;
+            }
 
-			if (this->improving >= 1 || this->improving <= -2)
-			{
-				if (this->improving < 0)
-				{
-					this->addingThreads = !this->addingThreads;
-				}
-				this->improving = 0;
+            if (this->improving >= 1 || this->improving <= -2)
+            {
+                if (this->improving < 0)
+                {
+                    this->addingThreads = !this->addingThreads;
+                }
+                this->improving = 0;
 
-				if (this->addingThreads)
-				{
-					this->consumerThreads.enqueue(this->startConsumerThread(cracker));
-				}
-				else
-				{
-					this->shutdownNConsumers.fetch_add(1, std::memory_order_release);
-				}
-			}
+                if (this->addingThreads)
+                {
+                    this->consumerThreads.enqueue(this->startConsumerThread(cracker));
+                }
+                else
+                {
+                    this->shutdownNConsumers.fetch_add(1, std::memory_order_release);
+                }
+            }
 
-			this->prevGrillesPerSecond = grillesPerSecond;
-		}
+            this->prevGrillesPerSecond = grillesPerSecond;
+        }
     }
 }
 
@@ -292,14 +292,14 @@ std::string TurningGrilleCrackerProducerConsumer::milestonesSummary(TurningGrill
 
 std::vector<std::thread> TurningGrilleCrackerProducerConsumer::startProducerThreads(TurningGrilleCracker& cracker)
 {
-	std::vector<std::thread> producerThreads;
-	producerThreads.reserve(this->producerCount);
+    std::vector<std::thread> producerThreads;
+    producerThreads.reserve(this->producerCount);
 
     uint64_t nextIntervalBegin = 0;
     uint64_t intervalLength = std::ceill((double)cracker.grilleCount / this->producerCount);
     for (unsigned i = 0; i < this->producerCount; i++)
     {
-    	std::unique_ptr<GrilleInterval> grilleInterval = std::make_unique<GrilleInterval>(cracker.sideLength / 2, nextIntervalBegin,
+        std::unique_ptr<GrilleInterval> grilleInterval = std::make_unique<GrilleInterval>(cracker.sideLength / 2, nextIntervalBegin,
             (i < this->producerCount - 1) ? (nextIntervalBegin + intervalLength) : cracker.grilleCount);
 
         producerThreads.push_back(std::thread
@@ -307,14 +307,14 @@ std::vector<std::thread> TurningGrilleCrackerProducerConsumer::startProducerThre
                 [this, grilleInterval = std::move(grilleInterval)]
                 {
                     while (true)
-					{
-                    	std::optional<Grille> grille = grilleInterval->cloneNext();
-                    	if (!grille)
-                    	{
-                    		break;
-                    	}
-                    	this->portionQueue->addPortion(std::move(*grille));
-					}
+                    {
+                        std::optional<Grille> grille = grilleInterval->cloneNext();
+                        if (!grille)
+                        {
+                            break;
+                        }
+                        this->portionQueue->addPortion(std::move(*grille));
+                    }
                 }
             });
 
@@ -342,32 +342,32 @@ std::thread TurningGrilleCrackerProducerConsumer::startConsumerThread(TurningGri
             {
                 while (true)
                 {
-                	std::optional<Grille> grille = this->portionQueue->retrievePortion();
-                	if (!grille.has_value())
-                	{
-                		this->consumerCount.fetch_sub(1, std::memory_order_release);
-                		break;
-                	}
-                	uint64_t grilleCountSoFar = cracker.applyGrille(*grille);
+                    std::optional<Grille> grille = this->portionQueue->retrievePortion();
+                    if (!grille.has_value())
+                    {
+                        this->consumerCount.fetch_sub(1, std::memory_order_release);
+                        break;
+                    }
+                    uint64_t grilleCountSoFar = cracker.applyGrille(*grille);
                     cracker.registerOneAppliedGrill(grilleCountSoFar);
 
                     if (this->shutdownNConsumers.load(std::memory_order_relaxed) > 0)
                     {
-						if (this->shutdownNConsumers.fetch_sub(1, std::memory_order_acq_rel) > 0)
-						{
-							if (this->consumerCount.fetch_sub(1, std::memory_order_acq_rel) > 1)		// There should be at least one consumer running.
-							{
-								break;
-							}
-							else
-							{
-								this->consumerCount.fetch_add(1, std::memory_order_release);
-							}
-						}
-						else
-						{
-							this->shutdownNConsumers.fetch_add(1, std::memory_order_relaxed);
-						}
+                        if (this->shutdownNConsumers.fetch_sub(1, std::memory_order_acq_rel) > 0)
+                        {
+                            if (this->consumerCount.fetch_sub(1, std::memory_order_acq_rel) > 1)        // There should be at least one consumer running.
+                            {
+                                break;
+                            }
+                            else
+                            {
+                                this->consumerCount.fetch_add(1, std::memory_order_release);
+                            }
+                        }
+                        else
+                        {
+                            this->shutdownNConsumers.fetch_add(1, std::memory_order_relaxed);
+                        }
                     }
                 }
             }
@@ -376,9 +376,9 @@ std::thread TurningGrilleCrackerProducerConsumer::startConsumerThread(TurningGri
 
 
 TurningGrilleCrackerSyncless::TurningGrilleCrackerSyncless() :
-	workerCount(0),
-	milestoneStateMutex(),
-	grilleIntervalsCompletion()
+    workerCount(0),
+    milestoneStateMutex(),
+    grilleIntervalsCompletion()
 {
 }
 
@@ -398,75 +398,75 @@ void TurningGrilleCrackerSyncless::tryMilestone(TurningGrilleCracker& cracker, c
 {
     if (this->milestoneStateMutex.try_lock())
     {
-    	std::lock_guard milestoneStateLock(this->milestoneStateMutex, std::adopt_lock);
+        std::lock_guard milestoneStateLock(this->milestoneStateMutex, std::adopt_lock);
 
-		std::string milestoneStatus;
-		if (VERBOSE)
-		{
-	        std::ostringstream s;
-	        s << "workers: " << this->workerCount.load(std::memory_order_relaxed) << "; completion per worker: ";
+        std::string milestoneStatus;
+        if (VERBOSE)
+        {
+            std::ostringstream s;
+            s << "workers: " << this->workerCount.load(std::memory_order_relaxed) << "; completion per worker: ";
 
-	        bool first = true;
-	        for (const std::pair<std::unique_ptr<std::atomic<uint64_t>>, uint64_t>& intervalCompletion : this->grilleIntervalsCompletion)
-	        {
-	            if (!first)
-	            {
-	            	s << "/";
-	            }
-	            else
-	            {
-	                first = false;
-	            }
+            bool first = true;
+            for (const std::pair<std::unique_ptr<std::atomic<uint64_t>>, uint64_t>& intervalCompletion : this->grilleIntervalsCompletion)
+            {
+                if (!first)
+                {
+                    s << "/";
+                }
+                else
+                {
+                    first = false;
+                }
 
-	            float completion = intervalCompletion.first->load(std::memory_order_relaxed) * 100.0f / intervalCompletion.second;
-	            s << std::fixed << std::setprecision(1) << completion;
-	        }
-	        s << "% done";
+                float completion = intervalCompletion.first->load(std::memory_order_relaxed) * 100.0f / intervalCompletion.second;
+                s << std::fixed << std::setprecision(1) << completion;
+            }
+            s << "% done";
 
-			milestoneStatus = s.str();
-		}
+            milestoneStatus = s.str();
+        }
 
-		cracker.milestone(milestoneEnd, grilleCountSoFar, milestoneStatus);
+        cracker.milestone(milestoneEnd, grilleCountSoFar, milestoneStatus);
     }
 }
 
 std::vector<std::thread> TurningGrilleCrackerSyncless::startWorkerThreads(TurningGrilleCracker& cracker, unsigned initialWorkerCount)
 {
-	std::vector<std::thread> workerThreads;
-	workerThreads.reserve(initialWorkerCount);
+    std::vector<std::thread> workerThreads;
+    workerThreads.reserve(initialWorkerCount);
 
-	this->grilleIntervalsCompletion.reserve(initialWorkerCount);
+    this->grilleIntervalsCompletion.reserve(initialWorkerCount);
 
     uint64_t nextIntervalBegin = 0;
     uint64_t intervalLength = std::ceill((double)cracker.grilleCount / initialWorkerCount);
     for (unsigned i = 0; i < initialWorkerCount; i++)
     {
-    	this->workerCount.fetch_add(1, std::memory_order_relaxed);
+        this->workerCount.fetch_add(1, std::memory_order_relaxed);
 
-    	uint64_t nextIntervalEnd = (i < initialWorkerCount - 1) ? (nextIntervalBegin + intervalLength) : cracker.grilleCount;
-    	std::unique_ptr<GrilleInterval> grilleInterval = std::make_unique<GrilleInterval>(cracker.sideLength / 2, nextIntervalBegin, nextIntervalEnd);
+        uint64_t nextIntervalEnd = (i < initialWorkerCount - 1) ? (nextIntervalBegin + intervalLength) : cracker.grilleCount;
+        std::unique_ptr<GrilleInterval> grilleInterval = std::make_unique<GrilleInterval>(cracker.sideLength / 2, nextIntervalBegin, nextIntervalEnd);
 
-    	this->grilleIntervalsCompletion.emplace_back(std::make_pair<std::unique_ptr<std::atomic<uint64_t>>, uint64_t>(
-				std::make_unique<std::atomic<uint64_t>>(0),
-				(nextIntervalEnd - nextIntervalBegin)));
-    	std::atomic<uint64_t> *processedGrillsCount = this->grilleIntervalsCompletion.back().first.get();
+        this->grilleIntervalsCompletion.emplace_back(std::make_pair<std::unique_ptr<std::atomic<uint64_t>>, uint64_t>(
+                std::make_unique<std::atomic<uint64_t>>(0),
+                (nextIntervalEnd - nextIntervalBegin)));
+        std::atomic<uint64_t> *processedGrillsCount = this->grilleIntervalsCompletion.back().first.get();
 
         workerThreads.push_back(std::thread
             {
                 [this, &cracker, grilleInterval = std::move(grilleInterval), processedGrillsCount]
                 {
-                	while (true)
-                	{
-                		const Grille* grille = grilleInterval->getNext();
-                		if (grille == nullptr)
-						{
-                			break;
-						}
-                		uint64_t grilleCountSoFar = cracker.applyGrille(*grille);
+                    while (true)
+                    {
+                        const Grille* grille = grilleInterval->getNext();
+                        if (grille == nullptr)
+                        {
+                            break;
+                        }
+                        uint64_t grilleCountSoFar = cracker.applyGrille(*grille);
                         cracker.registerOneAppliedGrill(grilleCountSoFar);
 
                         processedGrillsCount->fetch_add(1, std::memory_order_relaxed);
-                	}
+                    }
                     this->workerCount.fetch_sub(1, std::memory_order_relaxed);
                 }
             });
@@ -484,53 +484,53 @@ TurningGrilleCrackerSerial::TurningGrilleCrackerSerial()
 
 void TurningGrilleCrackerSerial::bruteForce(TurningGrilleCracker& cracker)
 {
-	GrilleInterval grilleInterval(cracker.sideLength / 2, 0, cracker.grilleCount);
-	std::chrono::steady_clock::time_point milestoneStart = std::chrono::steady_clock::now();
-	uint64_t grilleCountAtMilestoneStart = 0;
+    GrilleInterval grilleInterval(cracker.sideLength / 2, 0, cracker.grilleCount);
+    std::chrono::steady_clock::time_point milestoneStart = std::chrono::steady_clock::now();
+    uint64_t grilleCountAtMilestoneStart = 0;
 
-	while (true)
-	{
-		const Grille* grille = grilleInterval.getNext();
-		if (grille == nullptr)
-		{
-			break;
-		}
-		uint64_t grilleCountSoFar = cracker.applyGrille(*grille);
+    while (true)
+    {
+        const Grille* grille = grilleInterval.getNext();
+        if (grille == nullptr)
+        {
+            break;
+        }
+        uint64_t grilleCountSoFar = cracker.applyGrille(*grille);
 
         if (grilleCountSoFar % (cracker.grilleCount / 1000) == 0)   // A milestone every 0.1%.
         {
             std::chrono::steady_clock::time_point milestoneEnd = std::chrono::steady_clock::now();
-			std::chrono::steady_clock::duration elapsedTime = milestoneEnd - milestoneStart;
-			std::chrono::duration<int64_t, std::nano>::rep elapsedTimeNs = std::chrono::duration_cast<std::chrono::nanoseconds>(elapsedTime).count();
-			if (elapsedTimeNs > 0)
-			{
-				uint64_t grilleCountForMilestone = grilleCountSoFar - grilleCountAtMilestoneStart;
-				uint64_t grillesPerSecond = grilleCountForMilestone * std::nano::den / elapsedTimeNs;
-				if (grillesPerSecond > cracker.bestGrillesPerSecond)
-				{
-					cracker.bestGrillesPerSecond = grillesPerSecond;
-				}
+            std::chrono::steady_clock::duration elapsedTime = milestoneEnd - milestoneStart;
+            std::chrono::duration<int64_t, std::nano>::rep elapsedTimeNs = std::chrono::duration_cast<std::chrono::nanoseconds>(elapsedTime).count();
+            if (elapsedTimeNs > 0)
+            {
+                uint64_t grilleCountForMilestone = grilleCountSoFar - grilleCountAtMilestoneStart;
+                uint64_t grillesPerSecond = grilleCountForMilestone * std::nano::den / elapsedTimeNs;
+                if (grillesPerSecond > cracker.bestGrillesPerSecond)
+                {
+                    cracker.bestGrillesPerSecond = grillesPerSecond;
+                }
 
-				if (VERBOSE)
-				{
-					float done = grilleCountSoFar * 100.0 / cracker.grilleCount;
+                if (VERBOSE)
+                {
+                    float done = grilleCountSoFar * 100.0 / cracker.grilleCount;
 
-					std::cerr << std::fixed << std::setprecision(1) << done << "% done; ";
-					std::cerr << "current speed: " << grillesPerSecond << " grilles/s; ";
-					std::cerr << "best speed so far: " << cracker.bestGrillesPerSecond << " grilles/s";
-					std::cerr << std::endl;
-				}
+                    std::cerr << std::fixed << std::setprecision(1) << done << "% done; ";
+                    std::cerr << "current speed: " << grillesPerSecond << " grilles/s; ";
+                    std::cerr << "best speed so far: " << cracker.bestGrillesPerSecond << " grilles/s";
+                    std::cerr << std::endl;
+                }
 
-				milestoneStart = milestoneEnd;
-				grilleCountAtMilestoneStart = grilleCountSoFar;
+                milestoneStart = milestoneEnd;
+                grilleCountAtMilestoneStart = grilleCountSoFar;
             }
         }
-	}
+    }
 }
 
 void TurningGrilleCrackerSerial::tryMilestone(TurningGrilleCracker& cracker, const std::chrono::steady_clock::time_point& milestoneEnd, uint64_t grilleCountSoFar)
 {
-	cracker.milestone(milestoneEnd, grilleCountSoFar, "");
+    cracker.milestone(milestoneEnd, grilleCountSoFar, "");
 }
 
 

@@ -61,20 +61,20 @@ impl TrieNode
 
 pub struct WordsTrie
 {
-	root: TrieNode
+    root: TrieNode
 }
 
 impl WordsTrie
 {
     pub fn new(words_file_path: &str) -> Self
-	{
-		let mut ret: Self = Self
-		{
-			root: TrieNode::new()
-		};
-		ret.load_words(words_file_path);
-		ret
-	}
+    {
+        let mut ret: Self = Self
+        {
+            root: TrieNode::new()
+        };
+        ret.load_words(words_file_path);
+        ret
+    }
     
     #[inline]
     pub fn count_words(&self, text: &str) -> usize
@@ -117,22 +117,22 @@ impl WordsTrie
     }
 
     fn load_words(&mut self, words_file_path: &str)
-	{
-		for line in read_to_string(words_file_path).unwrap().lines()
-		{
-			let word: String = line.to_uppercase();
-			let word = NOT_CAPITAL_ENGLISH_LETTERS_RE.replace_all(&word, "");
+    {
+        for line in read_to_string(words_file_path).unwrap().lines()
+        {
+            let word: String = line.to_uppercase();
+            let word = NOT_CAPITAL_ENGLISH_LETTERS_RE.replace_all(&word, "");
             
-			if word.chars().count() >= 3
-			{
-				Self::add_word(&mut self.root, word.chars());
-			}
-		}
-	}
-	
-	fn add_word(parent: &mut TrieNode, mut ci: Chars)
-	{
-		let c: Option<char> = ci.next();
+            if word.chars().count() >= 3
+            {
+                Self::add_word(&mut self.root, word.chars());
+            }
+        }
+    }
+    
+    fn add_word(parent: &mut TrieNode, mut ci: Chars)
+    {
+        let c: Option<char> = ci.next();
         let child: &mut TrieNode = match c
         {
             None =>
@@ -145,6 +145,6 @@ impl WordsTrie
                 parent.get_or_create_child(c)
             }
         };
-		Self::add_word(child, ci);
-	}
+        Self::add_word(child, ci);
+    }
 }

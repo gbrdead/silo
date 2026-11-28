@@ -15,17 +15,17 @@ namespace voidland::concurrent::turning_grille
 class TrieNode
 {
 private:
-	std::array<std::unique_ptr<TrieNode>, ('Z' - 'A' + 1)> children;
-	bool wordEnd;
+    std::array<std::unique_ptr<TrieNode>, ('Z' - 'A' + 1)> children;
+    bool wordEnd;
 
 public:
-	TrieNode();
+    TrieNode();
 
-	TrieNode& getOrCreateChild(char c);
-	const TrieNode* getChild(char c) const;
+    TrieNode& getOrCreateChild(char c);
+    const TrieNode* getChild(char c) const;
 
-	bool isWordEnd() const;
-	void setWordEnd();
+    bool isWordEnd() const;
+    void setWordEnd();
 };
 
 inline TrieNode::TrieNode() :

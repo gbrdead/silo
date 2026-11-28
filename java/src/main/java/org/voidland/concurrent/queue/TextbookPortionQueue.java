@@ -8,62 +8,62 @@ import java.util.concurrent.locks.ReentrantLock;
 
 
 public class TextbookPortionQueue<E> 
-	implements MpmcPortionQueue<E>
+    implements MpmcPortionQueue<E>
 {
-	private Queue<E> queue;
-	private boolean workDone;
-	
-	private int maxSize;
-	
-	// Not using Semaphore in order to be 1:1 with the C++ version. Semaphore seems to be slower anyway.
-	private Lock mutex;
-	private Condition notEmptyCondition;
-	private Condition notFullCondition;
-	
-	
-	public TextbookPortionQueue(int maxSize)
-	{
-		this.maxSize = maxSize;
-		
-		this.queue = new ArrayDeque<>(this.maxSize);
-		this.workDone = false;
-		
-		this.mutex = new ReentrantLock(false);
-		this.notEmptyCondition = this.mutex.newCondition();
-		this.notFullCondition = this.mutex.newCondition();
-	}
-	
-	@Override
+    private Queue<E> queue;
+    private boolean workDone;
+    
+    private int maxSize;
+    
+    // Not using Semaphore in order to be 1:1 with the C++ version. Semaphore seems to be slower anyway.
+    private Lock mutex;
+    private Condition notEmptyCondition;
+    private Condition notFullCondition;
+    
+    
+    public TextbookPortionQueue(int maxSize)
+    {
+        this.maxSize = maxSize;
+        
+        this.queue = new ArrayDeque<>(this.maxSize);
+        this.workDone = false;
+        
+        this.mutex = new ReentrantLock(false);
+        this.notEmptyCondition = this.mutex.newCondition();
+        this.notFullCondition = this.mutex.newCondition();
+    }
+    
+    @Override
     public void addPortion(E portion)
-    	throws InterruptedException
-	{
-		if (portion == null)
-		{
-			throw new NullPointerException();
-		}
-		
-	    this.mutex.lock();
-	    try
-	    {
-	        while (this.queue.size() >= this.maxSize)
-	        {
-	            this.notFullCondition.await();
-	        }
+        throws InterruptedException
+    {
+        if (portion == null)
+        {
+            throw new NullPointerException();
+        }
+        
+        this.mutex.lock();
+        try
+        {
+            while (this.queue.size() >= this.maxSize)
+            {
+                this.notFullCondition.await();
+            }
 
-	        this.queue.add(portion);
+            this.queue.add(portion);
 
-	        this.notEmptyCondition.signal();
-	    }
-	    finally
-	    {
-	        this.mutex.unlock();
-	    }
-	}
-	
-	@Override
+            this.notEmptyCondition.signal();
+        }
+        finally
+        {
+            this.mutex.unlock();
+        }
+    }
+    
+    @Override
     public E retrievePortion()
-    	throws InterruptedException
-	{
+        throws InterruptedException
+    {
         this.mutex.lock();
         try
         {
@@ -87,11 +87,11 @@ public class TextbookPortionQueue<E>
         {
             this.mutex.unlock();
         }
-	}
-	
-	@Override
-	public void stopConsumers()
-	{
+    }
+    
+    @Override
+    public void stopConsumers()
+    {
         this.mutex.lock();
         try
         {
@@ -104,8 +104,8 @@ public class TextbookPortionQueue<E>
             this.mutex.unlock();
         }
     }
-	
-	@Override
+    
+    @Override
     public int getSize()
     {
         this.mutex.lock();
@@ -119,9 +119,9 @@ public class TextbookPortionQueue<E>
         }
     }
     
-	@Override
+    @Override
     public int getMaxSize()
     {
-	    return this.maxSize;
+        return this.maxSize;
     }
 }

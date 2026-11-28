@@ -104,7 +104,7 @@ int main(int argc, char *argv[])
             std::size_t maxQueueSize = initialConsumerCount * producerCount * 1000;
 
             std::unique_ptr<queue::MpmcPortionQueue<turning_grille::Grille>> portionQueue =
-            		queue::createConcurrentBlownQueue<turning_grille::Grille>(maxQueueSize);
+                    queue::createConcurrentBlownQueue<turning_grille::Grille>(maxQueueSize);
             crackerImplDetails = std::make_unique<turning_grille::TurningGrilleCrackerProducerConsumer>(initialConsumerCount, producerCount, std::move(portionQueue));
         }
         else if (arg == "atomic")
@@ -114,7 +114,7 @@ int main(int argc, char *argv[])
             std::size_t maxQueueSize = initialConsumerCount * producerCount * 1000;
 
             std::unique_ptr<queue::MpmcPortionQueue<turning_grille::Grille>> portionQueue =
-            		queue::createAtomicBlownQueue<turning_grille::Grille>(maxQueueSize);
+                    queue::createAtomicBlownQueue<turning_grille::Grille>(maxQueueSize);
             crackerImplDetails = std::make_unique<turning_grille::TurningGrilleCrackerProducerConsumer>(initialConsumerCount, producerCount, std::move(portionQueue));
         }
         else if (arg == "lockfree")
@@ -124,7 +124,7 @@ int main(int argc, char *argv[])
             std::size_t maxQueueSize = initialConsumerCount * producerCount * 1000;
 
             std::unique_ptr<queue::MpmcPortionQueue<turning_grille::Grille>> portionQueue =
-            		queue::createLockfreeBlownQueue<turning_grille::Grille>(maxQueueSize);
+                    queue::createLockfreeBlownQueue<turning_grille::Grille>(maxQueueSize);
             crackerImplDetails = std::make_unique<turning_grille::TurningGrilleCrackerProducerConsumer>(initialConsumerCount, producerCount, std::move(portionQueue));
         }
         else if (arg == "onetbb")
@@ -134,9 +134,9 @@ int main(int argc, char *argv[])
             std::size_t maxQueueSize = initialConsumerCount * producerCount * 1000;
 
             std::unique_ptr<queue::NonBlockingQueue<turning_grille::Grille>> nonBlockingQueue =
-            		std::make_unique<queue::OneTBB_PortionQueue<turning_grille::Grille>>(maxQueueSize);
+                    std::make_unique<queue::OneTBB_PortionQueue<turning_grille::Grille>>(maxQueueSize);
             std::unique_ptr<queue::MpmcPortionQueue<turning_grille::Grille>> portionQueue =
-            		std::make_unique<queue::BlownQueue<turning_grille::Grille>>(maxQueueSize, std::move(nonBlockingQueue));
+                    std::make_unique<queue::BlownQueue<turning_grille::Grille>>(maxQueueSize, std::move(nonBlockingQueue));
             crackerImplDetails = std::make_unique<turning_grille::TurningGrilleCrackerProducerConsumer>(initialConsumerCount, producerCount, std::move(portionQueue));
         }
         else if (arg == "michael_scott")
@@ -146,7 +146,7 @@ int main(int argc, char *argv[])
             std::size_t maxQueueSize = initialConsumerCount * producerCount * 1000;
 
             std::unique_ptr<queue::MpmcPortionQueue<turning_grille::Grille>> portionQueue =
-            		queue::createMichaelScottBlownQueue<turning_grille::Grille>(maxQueueSize);
+                    queue::createMichaelScottBlownQueue<turning_grille::Grille>(maxQueueSize);
             crackerImplDetails = std::make_unique<turning_grille::TurningGrilleCrackerProducerConsumer>(initialConsumerCount, producerCount, std::move(portionQueue));
         }
         else if (arg == "ramalhete")
@@ -156,7 +156,7 @@ int main(int argc, char *argv[])
             std::size_t maxQueueSize = initialConsumerCount * producerCount * 1000;
 
             std::unique_ptr<queue::MpmcPortionQueue<turning_grille::Grille>> portionQueue =
-            		queue::createRamalheteBlownQueue<turning_grille::Grille>(maxQueueSize);
+                    queue::createRamalheteBlownQueue<turning_grille::Grille>(maxQueueSize);
             crackerImplDetails = std::make_unique<turning_grille::TurningGrilleCrackerProducerConsumer>(initialConsumerCount, producerCount, std::move(portionQueue));
         }
         else if (arg == "vyukov")
@@ -166,7 +166,7 @@ int main(int argc, char *argv[])
             std::size_t maxQueueSize = initialConsumerCount * producerCount * 1000;
 
             std::unique_ptr<queue::MpmcPortionQueue<turning_grille::Grille>> portionQueue =
-            		queue::createVyukovBlownQueue<turning_grille::Grille>(maxQueueSize);
+                    queue::createVyukovBlownQueue<turning_grille::Grille>(maxQueueSize);
             crackerImplDetails = std::make_unique<turning_grille::TurningGrilleCrackerProducerConsumer>(initialConsumerCount, producerCount, std::move(portionQueue));
         }
         else if (arg == "kirsch_1fifo")
@@ -176,9 +176,9 @@ int main(int argc, char *argv[])
             std::size_t maxQueueSize = initialConsumerCount * producerCount * 1000;
 
             std::unique_ptr<queue::NonBlockingQueue<turning_grille::Grille>> nonBlockingQueue =
-            		std::make_unique<queue::Kirsch1FifoPortionQueue<turning_grille::Grille>>(maxQueueSize);
+                    std::make_unique<queue::Kirsch1FifoPortionQueue<turning_grille::Grille>>(maxQueueSize);
             std::unique_ptr<queue::MpmcPortionQueue<turning_grille::Grille>> portionQueue =
-            		std::make_unique<queue::BlownQueue<turning_grille::Grille>>(maxQueueSize, std::move(nonBlockingQueue));
+                    std::make_unique<queue::BlownQueue<turning_grille::Grille>>(maxQueueSize, std::move(nonBlockingQueue));
             crackerImplDetails = std::make_unique<turning_grille::TurningGrilleCrackerProducerConsumer>(initialConsumerCount, producerCount, std::move(portionQueue));
         }
         else if (arg == "kirsch_bounded_1fifo")
@@ -188,9 +188,9 @@ int main(int argc, char *argv[])
             std::size_t maxQueueSize = initialConsumerCount * producerCount * 1000;
 
             std::unique_ptr<queue::NonBlockingQueue<turning_grille::Grille>> nonBlockingQueue =
-            		std::make_unique<queue::KirschBounded1FifoPortionQueue<turning_grille::Grille>>(maxQueueSize);
+                    std::make_unique<queue::KirschBounded1FifoPortionQueue<turning_grille::Grille>>(maxQueueSize);
             std::unique_ptr<queue::MpmcPortionQueue<turning_grille::Grille>> portionQueue =
-            		std::make_unique<queue::BlownQueue<turning_grille::Grille>>(maxQueueSize, std::move(nonBlockingQueue));
+                    std::make_unique<queue::BlownQueue<turning_grille::Grille>>(maxQueueSize, std::move(nonBlockingQueue));
             crackerImplDetails = std::make_unique<turning_grille::TurningGrilleCrackerProducerConsumer>(initialConsumerCount, producerCount, std::move(portionQueue));
         }
         else if (arg == "nikolaev")
@@ -200,9 +200,9 @@ int main(int argc, char *argv[])
             std::size_t maxQueueSize = initialConsumerCount * producerCount * 1000;
 
             std::unique_ptr<queue::NonBlockingQueue<turning_grille::Grille>> nonBlockingQueue =
-            		std::make_unique<queue::NikolaevPortionQueue<turning_grille::Grille>>(maxQueueSize);
+                    std::make_unique<queue::NikolaevPortionQueue<turning_grille::Grille>>(maxQueueSize);
             std::unique_ptr<queue::MpmcPortionQueue<turning_grille::Grille>> portionQueue =
-            		std::make_unique<queue::BlownQueue<turning_grille::Grille>>(maxQueueSize, std::move(nonBlockingQueue));
+                    std::make_unique<queue::BlownQueue<turning_grille::Grille>>(maxQueueSize, std::move(nonBlockingQueue));
             crackerImplDetails = std::make_unique<turning_grille::TurningGrilleCrackerProducerConsumer>(initialConsumerCount, producerCount, std::move(portionQueue));
         }
         else if (arg == "nikolaev_bounded")
@@ -212,9 +212,9 @@ int main(int argc, char *argv[])
             std::size_t maxQueueSize = initialConsumerCount * producerCount * 1000;
 
             std::unique_ptr<queue::NonBlockingQueue<turning_grille::Grille>> nonBlockingQueue =
-            		std::make_unique<queue::NikolaevBoundedPortionQueue<turning_grille::Grille>>(maxQueueSize);
+                    std::make_unique<queue::NikolaevBoundedPortionQueue<turning_grille::Grille>>(maxQueueSize);
             std::unique_ptr<queue::MpmcPortionQueue<turning_grille::Grille>> portionQueue =
-            		std::make_unique<queue::BlownQueue<turning_grille::Grille>>(maxQueueSize, std::move(nonBlockingQueue));
+                    std::make_unique<queue::BlownQueue<turning_grille::Grille>>(maxQueueSize, std::move(nonBlockingQueue));
             crackerImplDetails = std::make_unique<turning_grille::TurningGrilleCrackerProducerConsumer>(initialConsumerCount, producerCount, std::move(portionQueue));
         }
         else if (arg == "onetbb_bounded")
@@ -224,7 +224,7 @@ int main(int argc, char *argv[])
             std::size_t maxQueueSize = initialConsumerCount * producerCount * 1000;
 
             std::unique_ptr<queue::MpmcPortionQueue<turning_grille::Grille>> portionQueue =
-            		std::make_unique<queue::OneTBB_BoundedPortionQueue<turning_grille::Grille>>(maxQueueSize);
+                    std::make_unique<queue::OneTBB_BoundedPortionQueue<turning_grille::Grille>>(maxQueueSize);
             crackerImplDetails = std::make_unique<turning_grille::TurningGrilleCrackerProducerConsumer>(initialConsumerCount, producerCount, std::move(portionQueue));
         }
         else if (arg == "sync_bounded")
@@ -234,7 +234,7 @@ int main(int argc, char *argv[])
             std::size_t maxQueueSize = initialConsumerCount * producerCount * 1000;
 
             std::unique_ptr<queue::MpmcPortionQueue<turning_grille::Grille>> portionQueue =
-            		std::make_unique<queue::SyncBoundedPortionQueue<turning_grille::Grille>>(maxQueueSize);
+                    std::make_unique<queue::SyncBoundedPortionQueue<turning_grille::Grille>>(maxQueueSize);
             crackerImplDetails = std::make_unique<turning_grille::TurningGrilleCrackerProducerConsumer>(initialConsumerCount, producerCount, std::move(portionQueue));
         }
         else if (arg == "textbook")
@@ -244,7 +244,7 @@ int main(int argc, char *argv[])
             std::size_t maxQueueSize = initialConsumerCount * producerCount * 1000;
 
             std::unique_ptr<queue::MpmcPortionQueue<turning_grille::Grille>> portionQueue =
-            		std::make_unique<queue::TextbookPortionQueue<turning_grille::Grille>>(maxQueueSize);
+                    std::make_unique<queue::TextbookPortionQueue<turning_grille::Grille>>(maxQueueSize);
             crackerImplDetails = std::make_unique<turning_grille::TurningGrilleCrackerProducerConsumer>(initialConsumerCount, producerCount, std::move(portionQueue));
         }
         else if (arg == "syncless")
@@ -263,13 +263,13 @@ int main(int argc, char *argv[])
         turning_grille::TurningGrilleCracker cracker(cipherText, minDetectedWordAccount, std::move(crackerImplDetails));
         if (!VERBOSE)
         {
-        	heatCpu();
+            heatCpu();
         }
         std::set<std::string> candidates = cracker.bruteForce();
 
         if (candidates.find(clearText) == candidates.end())
         {
-        	throw std::logic_error("The correct clear text was not found among the decrypted candidates.");
+            throw std::logic_error("The correct clear text was not found among the decrypted candidates.");
         }
         return 0;
     }
