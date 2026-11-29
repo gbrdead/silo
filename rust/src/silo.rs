@@ -66,7 +66,7 @@ fn heat_cpu()
     
     for worker_thread in &mut worker_threads.into_iter()
     {
-        let _ = worker_thread.join().unwrap();
+        worker_thread.join().unwrap();
     }
 }
 
@@ -82,106 +82,105 @@ fn main()
     let clear_text: String = NOT_CAPITAL_ENGLISH_LETTERS_RE.replace_all(&clear_text, "").to_string();
     
     let args: Vec<String> = env::args().collect();
-    let arg: &str;
-    if args.len() >= 2
-    {
-        arg = &args[1];
-    }
-    else
-    {
-        arg = "syncless";
-    }
+    let arg: &str = 
+        if args.len() >= 2
+        {
+            &args[1]
+        }
+        else
+        {
+            "syncless"
+        };
     
-    let cracker_impl_details: Box<dyn TurningGrilleCrackerImplDetails>;
-
     let cpu_count: usize = available_parallelism().unwrap().get();
-    match arg
-    {
-        "concurrent_bounded" =>
+    let cracker_impl_details: Box<dyn TurningGrilleCrackerImplDetails> = 
+        match arg
         {
-            let initial_consumer_count: usize = cpu_count * 3;
-            let producer_count: usize = cpu_count;
-            let max_queue_size: usize = initial_consumer_count * producer_count * 1000;
-
-            let portion_queue: Arc<dyn MpmcPortionQueue<Grille>> = Arc::new(BlownQueue::create_concurrent_bounded_blown_queue(max_queue_size));
-            cracker_impl_details = Box::new(TurningGrilleCrackerProducerConsumer::new(initial_consumer_count, producer_count, portion_queue));
-        }
-        "concurrent_unbounded" =>
-        {
-            let initial_consumer_count: usize = cpu_count * 3;
-            let producer_count: usize = cpu_count;
-            let max_queue_size: usize = initial_consumer_count * producer_count * 1000;
-
-            let portion_queue: Arc<dyn MpmcPortionQueue<Grille>> = Arc::new(BlownQueue::create_concurrent_unbounded_blown_queue(max_queue_size));
-            cracker_impl_details = Box::new(TurningGrilleCrackerProducerConsumer::new(initial_consumer_count, producer_count, portion_queue));
-        }
-        "crossbeam_array" =>
-        {
-            let initial_consumer_count: usize = cpu_count * 3;
-            let producer_count: usize = cpu_count;
-            let max_queue_size: usize = initial_consumer_count * producer_count * 1000;
-
-            let portion_queue: Arc<dyn MpmcPortionQueue<Grille>> = Arc::new(BlownQueue::create_crossbeam_array_blown_queue(max_queue_size));
-            cracker_impl_details = Box::new(TurningGrilleCrackerProducerConsumer::new(initial_consumer_count, producer_count, portion_queue));
-        }
-        "crossbeam_seg" =>
-        {
-            let initial_consumer_count: usize = cpu_count * 3;
-            let producer_count: usize = cpu_count;
-            let max_queue_size: usize = initial_consumer_count * producer_count * 1000;
-
-            let portion_queue: Arc<dyn MpmcPortionQueue<Grille>> = Arc::new(BlownQueue::create_crossbeam_seg_blown_queue(max_queue_size));
-            cracker_impl_details = Box::new(TurningGrilleCrackerProducerConsumer::new(initial_consumer_count, producer_count, portion_queue));
-        }
-        "async_mpmc" =>
-        {
-            let initial_consumer_count: usize = cpu_count * 3;
-            let producer_count: usize = cpu_count;
-            let max_queue_size: usize = initial_consumer_count * producer_count * 1000;
-
-            let portion_queue: Arc<dyn MpmcPortionQueue<Grille>> = Arc::new(BlownQueue::create_async_mpmc_channel_blown_queue(max_queue_size));
-            cracker_impl_details = Box::new(TurningGrilleCrackerProducerConsumer::new(initial_consumer_count, producer_count, portion_queue));
-        }
-        "textbook" =>
-        {
-            let initial_consumer_count: usize = cpu_count * 3;
-            let producer_count: usize = cpu_count;
-            let max_queue_size: usize = initial_consumer_count * producer_count * 1000;
-
-            let portion_queue: Arc<dyn MpmcPortionQueue<Grille>> = Arc::new(StdTextbookPortionQueue::new(max_queue_size));
-            cracker_impl_details = Box::new(TurningGrilleCrackerProducerConsumer::new(initial_consumer_count, producer_count, portion_queue));
-        }
-        "textbook_pl" =>
-        {
-            let initial_consumer_count: usize = cpu_count * 3;
-            let producer_count: usize = cpu_count;
-            let max_queue_size: usize = initial_consumer_count * producer_count * 1000;
-
-            let portion_queue: Arc<dyn MpmcPortionQueue<Grille>> = Arc::new(ParkingLotTextbookPortionQueue::new(max_queue_size));
-            cracker_impl_details = Box::new(TurningGrilleCrackerProducerConsumer::new(initial_consumer_count, producer_count, portion_queue));
-        }
-        "sync_mpmc" =>
-        {
-            let initial_consumer_count: usize = cpu_count * 3;
-            let producer_count: usize = cpu_count;
-            let max_queue_size: usize = initial_consumer_count * producer_count * 1000;
-
-            let portion_queue: Arc<dyn MpmcPortionQueue<Grille>> = Arc::new(SyncMpmcPortionQueue::new(max_queue_size));
-            cracker_impl_details = Box::new(TurningGrilleCrackerProducerConsumer::new(initial_consumer_count, producer_count, portion_queue));
-        }
-        "syncless" =>
-        {
-            cracker_impl_details = Box::new(TurningGrilleCrackerSyncless::new());
-        }
-        "serial" =>
-        {
-            cracker_impl_details = Box::new(TurningGrilleCrackerSerial::new());
-        }
-        _ =>
-        {
-            panic!("Unexpected argument: {}", arg);
-        }
-    }
+            "concurrent_bounded" =>
+            {
+                let initial_consumer_count: usize = cpu_count * 3;
+                let producer_count: usize = cpu_count;
+                let max_queue_size: usize = initial_consumer_count * producer_count * 1000;
+    
+                let portion_queue: Arc<dyn MpmcPortionQueue<Grille>> = Arc::new(BlownQueue::create_concurrent_bounded_blown_queue(max_queue_size));
+                Box::new(TurningGrilleCrackerProducerConsumer::new(initial_consumer_count, producer_count, portion_queue))
+            }
+            "concurrent_unbounded" =>
+            {
+                let initial_consumer_count: usize = cpu_count * 3;
+                let producer_count: usize = cpu_count;
+                let max_queue_size: usize = initial_consumer_count * producer_count * 1000;
+    
+                let portion_queue: Arc<dyn MpmcPortionQueue<Grille>> = Arc::new(BlownQueue::create_concurrent_unbounded_blown_queue(max_queue_size));
+                Box::new(TurningGrilleCrackerProducerConsumer::new(initial_consumer_count, producer_count, portion_queue))
+            }
+            "crossbeam_array" =>
+            {
+                let initial_consumer_count: usize = cpu_count * 3;
+                let producer_count: usize = cpu_count;
+                let max_queue_size: usize = initial_consumer_count * producer_count * 1000;
+    
+                let portion_queue: Arc<dyn MpmcPortionQueue<Grille>> = Arc::new(BlownQueue::create_crossbeam_array_blown_queue(max_queue_size));
+                Box::new(TurningGrilleCrackerProducerConsumer::new(initial_consumer_count, producer_count, portion_queue))
+            }
+            "crossbeam_seg" =>
+            {
+                let initial_consumer_count: usize = cpu_count * 3;
+                let producer_count: usize = cpu_count;
+                let max_queue_size: usize = initial_consumer_count * producer_count * 1000;
+    
+                let portion_queue: Arc<dyn MpmcPortionQueue<Grille>> = Arc::new(BlownQueue::create_crossbeam_seg_blown_queue(max_queue_size));
+                Box::new(TurningGrilleCrackerProducerConsumer::new(initial_consumer_count, producer_count, portion_queue))
+            }
+            "async_mpmc" =>
+            {
+                let initial_consumer_count: usize = cpu_count * 3;
+                let producer_count: usize = cpu_count;
+                let max_queue_size: usize = initial_consumer_count * producer_count * 1000;
+    
+                let portion_queue: Arc<dyn MpmcPortionQueue<Grille>> = Arc::new(BlownQueue::create_async_mpmc_channel_blown_queue(max_queue_size));
+                Box::new(TurningGrilleCrackerProducerConsumer::new(initial_consumer_count, producer_count, portion_queue))
+            }
+            "textbook" =>
+            {
+                let initial_consumer_count: usize = cpu_count * 3;
+                let producer_count: usize = cpu_count;
+                let max_queue_size: usize = initial_consumer_count * producer_count * 1000;
+    
+                let portion_queue: Arc<dyn MpmcPortionQueue<Grille>> = Arc::new(StdTextbookPortionQueue::new(max_queue_size));
+                Box::new(TurningGrilleCrackerProducerConsumer::new(initial_consumer_count, producer_count, portion_queue))
+            }
+            "textbook_pl" =>
+            {
+                let initial_consumer_count: usize = cpu_count * 3;
+                let producer_count: usize = cpu_count;
+                let max_queue_size: usize = initial_consumer_count * producer_count * 1000;
+    
+                let portion_queue: Arc<dyn MpmcPortionQueue<Grille>> = Arc::new(ParkingLotTextbookPortionQueue::new(max_queue_size));
+                Box::new(TurningGrilleCrackerProducerConsumer::new(initial_consumer_count, producer_count, portion_queue))
+            }
+            "sync_mpmc" =>
+            {
+                let initial_consumer_count: usize = cpu_count * 3;
+                let producer_count: usize = cpu_count;
+                let max_queue_size: usize = initial_consumer_count * producer_count * 1000;
+    
+                let portion_queue: Arc<dyn MpmcPortionQueue<Grille>> = Arc::new(SyncMpmcPortionQueue::new(max_queue_size));
+                Box::new(TurningGrilleCrackerProducerConsumer::new(initial_consumer_count, producer_count, portion_queue))
+            }
+            "syncless" =>
+            {
+                Box::new(TurningGrilleCrackerSyncless::new())
+            }
+            "serial" =>
+            {
+                Box::new(TurningGrilleCrackerSerial::new())
+            }
+            _ =>
+            {
+                panic!("Unexpected argument: {}", arg);
+            }
+        };
     
     let cracker: Arc<TurningGrilleCracker> = Arc::new(TurningGrilleCracker::new(&cipher_text, min_detected_word_count, cracker_impl_details));
     if !*VERBOSE

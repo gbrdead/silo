@@ -27,14 +27,14 @@ impl TrieNode
     }
     
     #[inline]
-    pub fn get_or_create_child<'a>(&'a mut self, c: char) -> &'a mut Self
+    pub fn get_or_create_child(&mut self, c: char) -> &mut Self
     {
         let i: usize = (c as usize) - ('A' as usize);
         self.children[i].get_or_insert_with(|| Box::new(TrieNode::new()))
     }
     
     #[inline]
-    pub fn get_child<'a>(&'a self, c: char) -> Option<&'a Self>
+    pub fn get_child(&self, c: char) -> Option<&Self>
     {
         let i: usize = (c as usize) - ('A' as usize);
         let child: &Option<Box<Self>> = &self.children[i];

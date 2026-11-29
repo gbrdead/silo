@@ -316,7 +316,7 @@ impl TurningGrilleCrackerImplDetails for TurningGrilleCrackerProducerConsumer
         
         for producer_thread in &mut producer_threads.into_iter()
         {
-            let _ = producer_thread.join().unwrap();
+            producer_thread.join().unwrap();
         }
         
         self.portion_queue.stop_consumers();
@@ -327,7 +327,7 @@ impl TurningGrilleCrackerImplDetails for TurningGrilleCrackerProducerConsumer
             {
                 Ok(consumer_thread) =>
                 {
-                    let _ = consumer_thread.join().unwrap();
+                    consumer_thread.join().unwrap();
                 }
                 Err(_) =>
                 {
@@ -340,10 +340,8 @@ impl TurningGrilleCrackerImplDetails for TurningGrilleCrackerProducerConsumer
     fn try_milestone(self: Arc<Self>, cracker: &Arc<TurningGrilleCracker>, milestone_end: Instant, grille_count_so_far: u64)
     {
         let milestone_try_lock = self.milestone_state_mutex.try_lock();
-        if milestone_try_lock.is_ok()
+        if let Ok(mut milestone_state) = milestone_try_lock
         {
-            let mut milestone_state = milestone_try_lock.unwrap();
-            
             let queue_size: usize = self.portion_queue.get_size();
             
             let mut milestone_status: String = String::new();
@@ -582,17 +580,15 @@ impl TurningGrilleCrackerImplDetails for TurningGrilleCrackerSyncless
 
         for worker_thread in &mut worker_threads.into_iter()
         {
-            let _ = worker_thread.join().unwrap();
+            worker_thread.join().unwrap();
         }
     }
     
     fn try_milestone(self: Arc<Self>, cracker: &Arc<TurningGrilleCracker>, milestone_end: Instant, grille_count_so_far: u64)
     {
         let milestone_try_lock = self.milestone_state_mutex.try_lock();
-        if milestone_try_lock.is_ok()
+        if let Ok(mut milestone_state) = milestone_try_lock
         {
-            let mut milestone_state = milestone_try_lock.unwrap();
-            
             let mut milestone_status: String = String::new();        
             if cracker.verbose
             {
@@ -785,9 +781,8 @@ impl TurningGrilleCrackerImplDetails for TurningGrilleCrackerSerial
     fn try_milestone(self: Arc<Self>, cracker: &Arc<TurningGrilleCracker>, milestone_end: Instant, grille_count_so_far: u64)
     {
         let milestone_try_lock = self.milestone_state_mutex.try_lock();
-        if milestone_try_lock.is_ok()
+        if let Ok(mut milestone_state) = milestone_try_lock
         {
-            let mut milestone_state = milestone_try_lock.unwrap();
             cracker.milestone(milestone_end, grille_count_so_far, &mut milestone_state.cracker_milestone_state, "".to_string());
         }
     }
