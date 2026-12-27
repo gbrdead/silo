@@ -32,9 +32,9 @@ Non-blocking queues have a much higher throughput than blocking ones.
 But the portion queue must be blocking.  
 But the portion queue must be blocking only on hitting its bounds. Most of the time it does not have to block.
 
-`org::voidland::concurrent::queue::MPMC_PortionQueue` is an interface for a portion queue that can be used in a multiple producer - multiple consumer scenario.  
-`org::voidland::concurrent::queue::BlownQueue` is an implementation of a portion queue that wraps a non-blocking queue. It blocks only when necesssary, i.e. most of the time it has the throughput of the internal non-blocking queue.  
-`org::voidland::concurrent::queue::TextbookPortionQueue` is a blocking implementation of a portion queue. It blocks on a single mutex and uses two conditions for signaling between the consumers and the producers. In the test, the mutex works under heavy contention.
+`voidland::concurrent::queue::MPMC_PortionQueue` is an interface for a portion queue that can be used in a multiple producer - multiple consumer scenario.  
+`voidland::concurrent::queue::BlownQueue` is an implementation of a portion queue that wraps a non-blocking queue. It blocks only when necesssary, i.e. most of the time it has the throughput of the internal non-blocking queue.  
+`voidland::concurrent::queue::TextbookPortionQueue` is a blocking implementation of a portion queue. It blocks on a single mutex and uses two conditions for signaling between the consumers and the producers. In the test, the mutex works under heavy contention.
 
 
 ### Notes on the solution of the actual task
@@ -43,9 +43,9 @@ Let N be the hardware parallelism (number of CPUs * number of hardware threads p
 
 `BlownQueue` still occasionally blocks. N producers and N consumers do not utilize all of the available CPU time.
 
-`org::voidland::concurrent::turning_grille::TurningGrilleCrackerProducerConsumer` implements the producer-consumer pattern using a fixed number of producers and an adaptive number of consumers. If some part of the CPUs idle occasionally then the number of the consumers will be increased. If the contention of the threads becomes too high, their number will be decreased. `TurningGrilleCrackerProducerConsumer` is used for both the blocking and the mostly non-blocking portion queues.
+`voidland::concurrent::turning_grille::TurningGrilleCrackerProducerConsumer` implements the producer-consumer pattern using a fixed number of producers and an adaptive number of consumers. If some part of the CPUs idle occasionally then the number of the consumers will be increased. If the contention of the threads becomes too high, their number will be decreased. `TurningGrilleCrackerProducerConsumer` is used for both the blocking and the mostly non-blocking portion queues.
 
-`org::voidland::concurrent::TurningGrilleCrackerSyncless` solves the same task without employing the producer-consumer pattern and without needing any synchronization. It divides the portions to N equal packages, each applied by a separate thread (acting as both a producer and a consumer). If the thread scheduler is perfectly fair then this solution will be perfect. If the thread scheduler is fairly unfair then the more privileged threads will be done earlier and leave some of the CPUs unused until the less privileged threads finish their jobs.  
+`voidland::concurrent::TurningGrilleCrackerSyncless` solves the same task without employing the producer-consumer pattern and without needing any synchronization. It divides the portions to N equal packages, each applied by a separate thread (acting as both a producer and a consumer). If the thread scheduler is perfectly fair then this solution will be perfect. If the thread scheduler is fairly unfair then the more privileged threads will be done earlier and leave some of the CPUs unused until the less privileged threads finish their jobs.  
 Notice that the syncless implementation is synchronization-free only as far as software goes. The CPUs still synchronize their access to RAM and the higher level (common) caches. The hardware threads within a CPU are even more contentious with each other.
 
 ### Notes on the measurements
@@ -83,50 +83,61 @@ Test hardware
 | AMD Ryzen 7 6800U | x86-64 | 2.7 GHz | 8 | 16 | 512 KB | 4 MB | 16 MB | 2022 | mid-range laptop |
 | AMD Ryzen 7 7735HS | x86-64 | 3.2 GHz | 8 | 16 | 512 KB | 4 MB | 16 MB | 2023 | high mid-range laptop |
 
-- All the CPUs are set to run at their specified frequency for the duration of the test. Boosting the frequency is disabled.
+- All the CPUs are set to run at the frequency specified above for the duration of the test. Boosting the frequency is disabled.
 - However, the actual frequency of the x86 CPUs wobbles slightly below the specified one all the time. They cannot be set to run at a really fixed frequency. The only thing that can be done is to make cooling as good as possible and hope that the frequency will not drop significantly during a test. There is no way to determine whether there were such drops.
 - The ARM CPUs do run exactly at the specified frequency. There is a way to determine whether there were drops because of overheating. Such tests results were discarded.
 - Thus the results from the ARM CPUs are better for performance comparisons.
 
 #### Test results per CPU
 
-| Language / Implementation | `syncless` | `best mostly non-blocking` | `textbook (blocking)` | `serial` |
+| Language | `syncless` | `best mostly non-blocking` | `textbook (blocking)` | `serial` |
 |---|---|---|---|---|
 | Allwinner A64 |
-| **C++** | 290 | 248 | 225 | 73 |
-| **Rust** | 238 | 208 | 195 | 59 |
-| **Java** | 148 | 96 | 111 | 38 |
+| **C++** | 312 | 263 | 241 | 79 |
+| **Rust** | 235 | 205 | 187 | 59 |
+| **Rust/C++** | 75% | 77% | 77% | 74% |
+| **Java** | 179 | 165 | 147 | 46 |
+| **Java/C++** | 57% | 62% | 60% | 58% |
 | Broadcom BCM2711 |
-| **C++** | 898 | 645 | 563 | 231 |
-| **Rust** | 661 | 510 | 180 | 170 |
-| **Java** | 528 | 447 | 321 | 137 |
+| **C++** | 898 | 651 | 563 | 231 |
+| **Rust** | 661 | 544 | 180 | 170 |
+| **Rust/C++** | 73% | 83% | 31% | 73% |
+| **Java** | 528 | 462 | 321 | 137 |
+| **Java/C++** | 58% | 70% | 57% | 59% |
 | Intel Core i5-4210M |
-| **C++** | 993 | 853 | 687 | 413 |
-| **Rust** | 829 | 722 | 373 | 317 |
-| **Java** | 535 | 511 | 375 | 261 |
+| **C++** | 993 | 810 | 687 | 413 |
+| **Rust** | 829 | 665 | 373 | 317 |
+| **Rust/C++** | 83% | 82% | 54% | 76% |
+| **Java** | 535 | 527 | 375 | 261 |
+| **Java/C++** | 53% | 65% | 54% | 63% |
 | Intel Core i5-10210U |
-| **C++** | 1578 | 1327 | 974 | 362 |
-| **Rust** | 1316 | 1192 | 676 | 288 |
-| **Java** | 917 | 840 | 474 | 227 |
+| **C++** | 1644 | 1231 | 974 | 362 |
+| **Rust** | 1166 | 1047 | 678 | 284 |
+| **Rust/C++** | 70% | 85% | 69% | 78% |
+| **Java** | 917 | 860 | 474 | 227 |
+| **Java/C++** | 55% | 69% | 48% | 62% |
 | AMD Ryzen 6800U |
-| **C++** | 4193 | 3368 | 1146 | 521 |
-| **Rust** | 3290 | 2647 | 421 | 388 |
-| **Java** | 2118 | 2036 | 923 | 336 |
+| **C++** | 4241 | 2729 | 1146 | 522 |
+| **Rust** | 3624 | 2298 | 419 | 390 |
+| **Rust/C++** | 85% | 84% | 36% | 74% |
+| **Java** | 2118 | 2155 | 923 | 336 |
+| **Java/C++** | 49% | 78% | 80% | 64% |
 | AMD Ryzen 7735HS |
-| **C++** | 4709 | 3439 | 1422 | 618 |
-| **Rust** | 3623 | 2773 | 696 | 461 |
-| **Java** | 2472 | 2155 | 1094 | 400 |
-
+| **C++** | 4901 | 2956 | 1355 | 622 |
+| **Rust** | 4289 | 2557 | 636 | 466 |
+| **Rust/C++** | 87% | 86% | 46% | 74% |
+| **Java** | 2472 | 2383 | 1094 | 400 |
+| **Java/C++** | 50% | 80% | 80% | 64% |
 
 - C++ is noticeably more performant than Rust.
 - C++ is way more performant than Java.
-- Rust is noticeably more performant than Java.
+- Rust is noticeably more performant than Java. Blocking algorithms are an exception because of Rust's own substandard implementation of conditional variable.
 - Non-blocking queues perform better than blocking ones, even at low hardware parallelism.
 - Non-blocking queues scale better than blocking ones with hardware parallelism.
 - The more the CPUs, the less viable is a blocking algorithm (especially with Rust).
 
 Conclusions:
-- If you want an algorithm to take advantage of new CPUs it better be parallelized.
+- If you want an algorithm to take advantage of current CPUs it better be parallelized.
 - Use non-blocking synchronization to scale better with higher hardware parallelism. Even better if you can avoid synchronization.
 - If an algorithm consists mostly of in-memory computations (i.e. no I/O) then it is definitely worth implementing it in C++ instead of Java and even Rust.
 - Rust does not live up to its hype, as its performance is noticeably lower than that of C++. Note that the test implementations do not use Rust's unsafe features. While they may help with the performance a bit, their use would void Rust's primary advantage over C++ (memory safety).

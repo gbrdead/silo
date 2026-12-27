@@ -10,14 +10,14 @@ The serial implementation uses a single thread (and thus a single CPU core). The
 
 Unlike the other (multi-threaded) implementations, this one uses just a small amount of memory and is thus very unlikely to take advantage of the greater amount of cache memory in the newer CPUs.
 
-| CPU / Language | C++ | Rust | Java |
-|---|---|---|---|
-| **Allwinner A64** | 73 | 59 | 38 |
-| **Broadcom BCM2711** | 231 | 170 | 137 |
-| **Intel Core i5-4210M** | 413 | 317 | 261 |
-| **Intel Core i5-10210U** | 362 | 288 | 227 |
-| **AMD Ryzen 6800U** | 521 | 388 | 336 |
-| **AMD Ryzen 7735HS** | 618 | 461 | 400 |
+| CPU / Language | C++ | | Rust | Rust/C++ | | Java | Java/C++ |
+|---|---|---|---|---|---|---|---|
+| **Allwinner A64** | 79 | | 59 | 74% | | 46 | 58% |
+| **Broadcom BCM2711** | 231 | | 170 | 73% | | 137 | 59% |
+| **Intel Core i5-4210M** | 413 | | 317 | 76% | | 261 | 63% |
+| **Intel Core i5-10210U** | 362 | | 284 | 78% | | 227 | 62% |
+| **AMD Ryzen 6800U** | 522 | | 390 | 74% | | 336 | 64% |
+| **AMD Ryzen 7735HS** | 622 | | 466 | 74% | | 400 | 64% |
 
 - Single-core CPU improvements in x86-64 are still happenning but very slowly.
 - The CPU frequency still matters.
