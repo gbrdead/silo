@@ -10,28 +10,14 @@ source ./common.sh
 ############################## CPU start ##############################
 
 assertNotThrottled
-
-while read HOST CPU_MODEL CPU_FREQ NO_TURBO BOOST JAVA_VERSIONS RUST_BACKENDS
-do
-    if lscpu | grep "Model name:" | grep --quiet ${CPU_MODEL}
-    then
-        break
-    fi
-    HOST=""
-done <<< $(cat cpu.def | sed '/#.*$/d' | sed '/^[[:space:]]*$/d')
-if [ -z "${HOST}" ]
-then
-    echo "Unknown CPU model."
-    exit 1
-fi
-export HOST CPU_MODEL CPU_FREQ
+readCpuDef
 
 sudo sh -c "echo on > /sys/devices/system/cpu/smt/control"
 if [ $(lscpu | grep "Thread(s) per core:" | sed 's/^[^:]*: *//') -gt 1 ]
 then
-    SMP=true
+    SMT=true
 else
-    SMP=false
+    SMT=false
 fi
 
 sudo cpupower --cpu all frequency-set --governor performance --min "${CPU_FREQ}" --max "${CPU_FREQ}"
@@ -48,14 +34,8 @@ fi
 
 sudo sh -c "echo 0 > /proc/sys/kernel/randomize_va_space"
 
-
 ############################## CPU end ##############################
 
-
-JAVA_VERSIONS=$(echo ${JAVA_VERSIONS} | sed 's/_/ /g')
-RUST_BACKENDS=$(echo ${RUST_BACKENDS} | sed 's/_/ /g')
-export JAVA_VERSIONS
-export RUST_BACKENDS
 
 for LANGUAGE in ${LANGUAGES}
 do
@@ -75,21 +55,39 @@ done
 
 run()
 {
-    "./${LANGUAGE}/test.sh" ${MIN_MEASUREMENT_COUNT}
+    if "./${LANGUAGE}/test.sh" ${MIN_MEASUREMENT_COUNT}
+    then
+        return 0
+    fi
+    return 1
 }
 
 for MIN_MEASUREMENT_COUNT in $(seq 1 1000000)
 do
-    for LANGUAGE in ${LANGUAGES}
+    while true
     do
-        if ${SMP}
+        NO_OP_RUN=true
+        
+        for LANGUAGE in ${LANGUAGES}
+        do
+            if ${SMT}
+            then
+                sudo sh -c "echo on > /sys/devices/system/cpu/smt/control"
+                HOST="${HOST}_smt" run && NO_OP_RUN=false
+                if [ ${WO_SMT} = "yes" ]
+                then
+                    sudo sh -c "echo off > /sys/devices/system/cpu/smt/control"
+                    HOST="${HOST}" run && NO_OP_RUN=false
+                fi
+            else
+                HOST="${HOST}" run && NO_OP_RUN=false
+            fi
+        done
+        readCpuDef
+        
+        if ${NO_OP_RUN}
         then
-            sudo sh -c "echo on > /sys/devices/system/cpu/smt/control"
-            HOST="${HOST}_smt" run
-            sudo sh -c "echo off > /sys/devices/system/cpu/smt/control"
-            HOST="${HOST}" run
-        else
-            run
+            break
         fi
     done
 done

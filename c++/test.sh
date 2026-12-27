@@ -4,10 +4,11 @@ set -e -o pipefail
 cd "$(dirname "${0}")"
 source ../common.sh
 
+NO_OP_RUN=true
 TMP_FILE=$(mktemp)
 for MIN_MEASUREMENT_COUNT in $(seq 1 ${1})
 do
-    for COMPILER in gcc clang
+    for COMPILER in ${CPP_COMPILERS}
     do
         for TEST in syncless atomic concurrent ramalhete vyukov serial textbook lockfree michael_scott nikolaev_bounded kirsch_1fifo kirsch_bounded_1fifo onetbb onetbb_bounded
         do
@@ -17,14 +18,24 @@ do
             then
                 continue
             fi
-                
-            echo -n "C++ ${TEST_RUN} ${MIN_MEASUREMENT_COUNT}: "
-                
-            cd ..
-            "./c++/build.$(uname --machine).${COMPILER}/silo" ${TEST} 2>&1 | tee "${TMP_FILE}"
-            cd c++
+            NO_OP_RUN=false
             
-            assertNotThrottled
+            while true
+            do        
+                echo -n "C++ ${TEST_RUN} ${MIN_MEASUREMENT_COUNT}: "
+                
+                resetTimeSpentStats
+                
+                cd ..
+                "./c++/build.$(uname --machine).${COMPILER}/silo" ${TEST} 2>&1 | tee "${TMP_FILE}"
+                cd c++
+                
+                assertNotThrottled
+                if assertTimeSpentStats
+                then
+                    break
+                fi
+            done
                 
             CURRENT_TIME=$(date -Iminutes)
             echo -n "${CURRENT_TIME} " >> "${LOG_FILE}"
@@ -33,3 +44,9 @@ do
     done
 done
 rm "${TMP_FILE}"
+
+if ${NO_OP_RUN}
+then
+    exit 1
+fi
+exit 0

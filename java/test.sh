@@ -4,6 +4,7 @@ set -e -o pipefail
 cd "$(dirname "${0}")"
 source ../common.sh
 
+NO_OP_RUN=true
 TMP_FILE=$(mktemp)
 for MIN_MEASUREMENT_COUNT in $(seq 1 ${1})
 do
@@ -17,6 +18,7 @@ do
             then
                 continue
             fi
+            NO_OP_RUN=false
             
             while true
             do        
@@ -42,3 +44,9 @@ do
     done
 done
 rm "${TMP_FILE}"
+
+if ${NO_OP_RUN}
+then
+    exit 1
+fi
+exit 0
